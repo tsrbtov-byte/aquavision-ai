@@ -335,12 +335,10 @@ def is_likely_water_sample(img_pil) -> tuple[bool, float]:
     saturation = hsv[:, :, 1].astype(np.float32)
     value = hsv[:, :, 2].astype(np.float32)
 
-    # Kitab səhifəsi və ya kağız əlamətləri: çox açıq fon + kəskin tünd mətn/simvol kənarları
     very_bright_ratio = float(np.mean(value > 215))
     dark_text_ratio = float(np.mean(value < 75))
     laplacian_var = float(cv2.Laplacian(gray, cv2.CV_64F).var())
 
-    # Adaptiv threshold mətn/xətt sıxlığını aşkar etmək üçün yaxşı işləyir
     adapt_bin = cv2.adaptiveThreshold(
         gray.astype(np.uint8), 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 15, 8
     )
@@ -349,7 +347,6 @@ def is_likely_water_sample(img_pil) -> tuple[bool, float]:
     edges = cv2.Canny(cv2.GaussianBlur(gray, (5, 5), 0), 50, 150)
     edge_density = float(np.count_nonzero(edges) / edges.size)
 
-    # Mətnli kitab/sənəd səhifəsini birbaşa rədd et
     if very_bright_ratio > 0.35 and (text_like_density > 0.045 or laplacian_var > 600):
         return False, 0.08
 
@@ -360,7 +357,6 @@ def is_likely_water_sample(img_pil) -> tuple[bool, float]:
         return False, 0.18
 
     low_sat_ratio = float(np.mean(saturation < 100))
-    # Tam boş/ağ vərəq də maye nümunəsi deyil
     if very_bright_ratio > 0.75 and dark_text_ratio < 0.02 and laplacian_var < 120:
         return False, 0.22
 
@@ -656,4 +652,137 @@ with main_col:
                 1. Plastik qabın dibini kəsin.
                 2. Qapağa təmiz parça qoyun.
                 3. Aktiv kömür, narın qum və çınqıl əlavə edin.
-                4.
+                4. Suyu yuxarıdan tədricən süzün.
+            """)
+        with v_col2:
+            st.markdown(f"### {t['guide_2_title']}")
+            st.success("""
+                ☀️ **SODIS Yolu ilə Günəş Sterilizasiyası:**
+                1. Şəffaf PET butulka seçin.
+                2. Süzülmüş su ilə doldurub çalxalayın.
+                3. Günəş altında saxlayın (6-24 saat).
+            """)
+
+    with tabs[2]:
+        st.subheader(t["catalog_title"])
+        catalog_data = {
+            t["cat_type"]: [t["cat_row1_type"], t["cat_row2_type"], t["cat_row3_type"], t["cat_row4_type"]],
+            t["cat_share"]: [97.5, 1.75, 0.7, 0.01],
+            t["cat_char"]: [t["cat_row1_char"], t["cat_row2_char"], t["cat_row3_char"], t["cat_row4_char"]]
+        }
+        st.table(catalog_data)
+
+    with tabs[3]:
+        st.subheader(t["prevent_title"])
+        st.write(t["prevent_1"])
+        st.write(t["prevent_2"])
+        st.write(t["prevent_3"])
+
+
+# ==========================================
+# 4. GEMİNİ SÖHBƏT MÜHƏRRİKİ (KONTEKSTLİ + RETRY)
+# ==========================================
+with ai_col:
+    st.subheader(t["chat_title"])
+    st.caption(t["chat_subtitle"])
+    if st.session_state.last_analysis is not None:
+        st.caption(t["context_badge"])
+
+    def get_offline_fallback(user_text, lang):
+        text_lower = user_text.lower()
+        if lang == "AZ":
+            if "ph" in text_lower:
+                return "İdeal içməli suyun pH səviyyəsi 6.5 və 8.5 aralığında olmalıdır."
+            if "tds" in text_lower or "minerallaşma" in text_lower:
+                return "TDS suda həll olmuş maddələrin miqdarıdır. İçməli su üçün norma 500 mq/L-dən aşağıdır."
+            return t["missing_key_msg"].format(query=user_text)
+        if lang == "EN":
+            if "ph" in text_lower:
+                return "Normal drinking water pH is between 6.5 and 8.5."
+            return t["missing_key_msg"].format(query=user_text)
+        if "ph" in text_lower:
+            return "Нормальный pH питьевой воды составляет от 6.5 до 8.5."
+        return t["missing_key_msg"].format(query=user_text)
+
+    for message in st.session_state.messages:
+        with st.chat_message(message["role"]):
+            st.write(message["content"])
+
+    if user_input := st.chat_input(t["chat_placeholder"]):
+        st.session_state.messages.append({"role": "user", "content": user_input})
+        with st.chat_message("user"):
+            st.write(user_input)
+
+        with st.chat_message("assistant"):
+            if GEMINI_API_KEY:
+                client = get_genai_client(GEMINI_API_KEY)
+                recent_messages = st.session_state.messages[-6:]
+                contents_payload = []
+
+                context_str = format_analysis_context(st.session_state.last_analysis)
+                if context_str:
+                    contents_payload.append(
+                        types.Content(
+                            role="user",
+                            parts=[types.Part.from_text(text=f"Referans üçün son analiz məlumatı: {context_str}")]
+                        )
+                    )
+
+                for msg in recent_messages:
+                    contents_payload.append(
+                        types.Content(
+                            role="model" if msg["role"] == "assistant" else "user",
+                            parts=[types.Part.from_text(text=msg["content"])]
+                        )
+                    )
+
+                ans_text = ""
+                max_retries = 2
+
+                with st.spinner("Cavab hazırlanır..."):
+                    for attempt in range(max_retries + 1):
+                        try:
+                            response = client.models.generate_content(
+                                model="gemini-3.8-flash",
+                                contents=contents_payload,
+                                config=types.GenerateContentConfig(
+                                    system_instruction=t["sys_instruct"] + " Keep answers clear and concise unless asked for details.",
+                                    temperature=0.5,
+                                    max_output_tokens=512,
+                                )
+                            )
+                            if response.text and response.text.strip():
+                                ans_text = response.text.strip()
+                                break
+                            ans_text = "Model boş cavab qaytardı."
+                            break
+                        except Exception as exc:
+                            err_str = str(exc)
+                            is_overloaded = "503" in err_str or "UNAVAILABLE" in err_str
+                            if is_overloaded and attempt < max_retries:
+                                time.sleep(1.0 * (attempt + 1))
+                                continue
+                            if is_overloaded:
+                                ans_text = (
+                                    "Serverdə müvəqqəti sıxlıq var (503). Bir az sonra yenidən cəhd edin.\n\n"
+                                    + get_offline_fallback(user_input, lang_choice)
+                                )
+                            else:
+                                ans_text = f"Gemini API xətası: {exc}"
+                            break
+
+                st.write(ans_text)
+            else:
+                ans_text = get_offline_fallback(user_input, lang_choice)
+                st.write(ans_text)
+
+            st.session_state.messages.append({"role": "assistant", "content": ans_text})
+
+    st.markdown("---")
+    st.markdown("### 📚 Əsas Su Terminləri")
+    with st.expander("1. pH Dərəcəsi", expanded=False):
+        st.caption("Suyun turşuluq və ya qələvilik dərəcəsi (6.5 - 8.5).")
+    with st.expander("2. TDS (Minerallaşma)", expanded=False):
+        st.caption("Suda həll olmuş duzlar (< 500 ppm).")
+    with st.expander("3. Bulanıqlıq (NTU)", expanded=False):
+        st.caption("Çöküntü tutqunluğu (< 1.0 NTU).")
