@@ -1,8 +1,5 @@
 import os
-import csv
-import io
 import time
-from datetime import datetime
 import cv2
 import numpy as np
 from PIL import Image
@@ -17,7 +14,7 @@ from google import genai
 from google.genai import types
 
 # ==========================================
-# 1. ENVIRONMENT, KEY LOADING & PAGE SETUP
+# 1. MÜHİT, AÇAR OXUMA VƏ ARXA PLAN QURĞULARI
 # ==========================================
 st.set_page_config(
     page_title="AquaVision AI — Universal Engine",
@@ -28,16 +25,19 @@ st.set_page_config(
 
 
 def get_gemini_api_key() -> str:
+    # 1. Streamlit Secrets (.streamlit/secrets.toml və ya Cloud Secrets)
     try:
         if "GEMINI_API_KEY" in st.secrets and str(st.secrets["GEMINI_API_KEY"]).strip():
             return str(st.secrets["GEMINI_API_KEY"]).strip()
     except Exception:
         pass
 
+    # 2. Sistem mühit dəyişəni (environment variable)
     env_key = os.getenv("GEMINI_API_KEY", "").strip()
     if env_key:
         return env_key
 
+    # 3. Ehtiyat: lazım olsa müvəqqəti olaraq dırnaq arasına açar yaza bilərsiniz
     return ""
 
 
@@ -138,11 +138,6 @@ TRANSLATIONS = {
         "pie_color": "Spektral Rəng Dəyişməsi",
         "pie_pure": "Saf Su Oranı",
         "chart_title": "Optik Tərkib Bölgüsü (%)",
-        "history_title": "🕒 Analiz Tarixçəsi",
-        "clear_history_btn": "🗑️ Tarixçəni Təmizlə",
-        "download_csv_btn": "⬇️ CSV Hesabat Yüklə",
-        "download_txt_btn": "📄 TXT Hesabat Yüklə",
-        "context_badge": "📌 Son analiz nümunəsi AI assistentə qoşulub",
         "missing_key_msg": "GEMINI_API_KEY təyin edilməyib. Oflayn ehtiyat cavab işlədilir: '{query}' sorğusu yerli rejimdə qəbul edildi.",
         "sys_instruct": (
             "You are a helpful, clear, and analytical AI assistant inside AquaVision AI. "
@@ -207,11 +202,6 @@ TRANSLATIONS = {
         "pie_color": "Spectral Color Shift",
         "pie_pure": "Pure Water Ratio",
         "chart_title": "Optical Composition Breakdown (%)",
-        "history_title": "🕒 Analysis History",
-        "clear_history_btn": "🗑️ Clear History",
-        "download_csv_btn": "⬇️ Download CSV Report",
-        "download_txt_btn": "📄 Download TXT Report",
-        "context_badge": "📌 Latest sample linked to AI assistant",
         "missing_key_msg": "GEMINI_API_KEY is not set. Using offline fallback for: '{query}'.",
         "sys_instruct": (
             "You are a helpful, clear, and analytical AI assistant inside AquaVision AI. "
@@ -276,11 +266,6 @@ TRANSLATIONS = {
         "pie_color": "Спектральное Смещение",
         "pie_pure": "Доля Чистой Воды",
         "chart_title": "Оптический Состав (%)",
-        "history_title": "🕒 История Анализов",
-        "clear_history_btn": "🗑️ Очистить Историю",
-        "download_csv_btn": "⬇️ Скачать CSV Отчет",
-        "download_txt_btn": "📄 Скачать TXT Отчет",
-        "context_badge": "📌 Последний образец подключен к AI ассистенту",
         "missing_key_msg": "GEMINI_API_KEY не задан. Используется офлайн-резерв для запроса: '{query}'.",
         "sys_instruct": (
             "You are a helpful, clear, and analytical AI assistant inside AquaVision AI. "
@@ -301,12 +286,6 @@ if "current_lang" not in st.session_state or st.session_state.current_lang != la
 if "scan_count" not in st.session_state:
     st.session_state.scan_count = 0
 
-if "scan_history" not in st.session_state:
-    st.session_state.scan_history = []
-
-if "last_analysis" not in st.session_state:
-    st.session_state.last_analysis = None
-
 st.sidebar.markdown("---")
 st.sidebar.subheader(t["sidebar_nav"])
 st.sidebar.caption(f"API Key: {'Aktiv' if GEMINI_API_KEY else 'Tapılmadı (Oflayn)'}")
@@ -318,7 +297,7 @@ st.sidebar.metric(label=t["scan_label"], value=f"{st.session_state.scan_count}")
 
 
 # ==========================================
-# 2. ANALYSIS LOGIC, REPORTS & MODELS
+# 2. ANALİZ MƏNTİQİ VƏ MODELLƏR
 # ==========================================
 def analyze_molecular_composition(img_pil):
     img_np = np.array(img_pil)
@@ -346,52 +325,6 @@ def analyze_molecular_composition(img_pil):
         "edge_density": round(edge_density, 2),
         "laplacian_var": round(laplacian_var, 2)
     }
-
-
-def build_report_csv(record: dict) -> str:
-    output = io.StringIO()
-    writer = csv.writer(output)
-    writer.writerow(["Vaxt", "Nümunə", "Təmizlik (%)", "pH", "TDS (mq/L)", "Bulanıqlıq (NTU)", "Organik Risk", "Metal Risk", "Status"])
-    writer.writerow([
-        record["time"],
-        record["sample_name"],
-        record["purity"],
-        record["ph"],
-        record["tds"],
-        record["turbidity_ntu"],
-        record["organic_risk"],
-        record["metal_risk"],
-        record["status"]
-    ])
-    return output.getvalue()
-
-
-def build_report_txt(record: dict) -> str:
-    return (
-        "=== AquaVision AI — Su Analiz Hesabatı ===\n"
-        f"Tarix / Saat: {record['time']}\n"
-        f"Nümunə: {record['sample_name']}\n"
-        f"Təmizlik Dərəcəsi: {record['purity']}%\n"
-        f"Status: {record['status']}\n"
-        f"Təxmini pH: {record['ph']}\n"
-        f"Təxmini TDS: {record['tds']} mq/L\n"
-        f"Təxmini Bulanıqlıq: {record['turbidity_ntu']} NTU\n"
-        f"Organik Maddə Riski: {record['organic_risk']}\n"
-        f"Ağır Metal Riski: {record['metal_risk']}\n"
-        f"Optik Kənar Sıxlığı: {record['edge_density']}%\n"
-        f"Laplacian Variasiyası: {record['laplacian_var']}\n"
-    )
-
-
-def format_analysis_context(record: dict) -> str:
-    if not record:
-        return ""
-    return (
-        f"[Son Su Analizi Konteksti | Vaxt: {record['time']} | Nümunə: {record['sample_name']} | "
-        f"Təmizlik: {record['purity']}% | Status: {record['status']} | pH: {record['ph']} | "
-        f"TDS: {record['tds']} mq/L | Bulanıqlıq: {record['turbidity_ntu']} NTU | "
-        f"Organik Risk: {record['organic_risk']} | Metal Risk: {record['metal_risk']}]"
-    )
 
 
 @st.cache_resource
@@ -425,7 +358,7 @@ transform = transforms.Compose([
 
 
 # ==========================================
-# 3. MAIN INTERFACE, HISTORY & REPORTS
+# 3. İNTERFEYS VƏ İCRA
 # ==========================================
 main_col, ai_col = st.columns([0.68, 0.32], gap="medium")
 
@@ -466,4 +399,192 @@ with main_col:
                 turbidity_pct = round(min(40.0, (100 - purity) * 0.35), 2)
                 minerals_pct = round(min(30.0, (100 - purity) * 0.25), 2)
 
-                est_ph = round(6.5 + (minerals_pct / 100.0) * 1.5 - (turbidity_pct
+                st.subheader(t["results_header"])
+                if purity >= 70.0:
+                    st.success(t["clean_status"])
+                else:
+                    st.error(t["warning_status"])
+
+                chart_col1, chart_col2 = st.columns(2)
+                with chart_col1:
+                    fig_gauge = go.Figure(go.Indicator(
+                        mode="gauge+number",
+                        value=purity,
+                        title={"text": t["purity_score"]},
+                        gauge={
+                            "axis": {"range": [0, 100]},
+                            "bar": {"color": "#00aaff"},
+                            "steps": [
+                                {"range": [0, 50], "color": "#e74c3c"},
+                                {"range": [50, 75], "color": "#f1c40f"},
+                                {"range": [75, 100], "color": "#2ecc71"}
+                            ]
+                        }
+                    ))
+                    fig_gauge.update_layout(height=260, margin=dict(l=15, r=15, t=30, b=15), paper_bgcolor="rgba(0,0,0,0)", font=dict(color="white"))
+                    st.plotly_chart(fig_gauge, use_container_width=True)
+
+                with chart_col2:
+                    labels = [t["pie_dust"], t["pie_turb"], t["pie_color"], t["pie_pure"]]
+                    values = [dust_pct, turbidity_pct, minerals_pct, max(0.0, purity)]
+                    fig_pie = px.pie(names=labels, values=values, title=t["chart_title"], color_discrete_sequence=["#e74c3c", "#e67e22", "#f1c40f", "#3498db"])
+                    fig_pie.update_layout(height=260, margin=dict(l=15, r=15, t=30, b=15), paper_bgcolor="rgba(0,0,0,0)", font=dict(color="white"))
+                    st.plotly_chart(fig_pie, use_container_width=True)
+
+                st.markdown("---")
+                est_ph = round(6.5 + (minerals_pct / 100.0) * 1.5 - (turbidity_pct / 100.0) * 0.8, 2)
+                est_tds = int(120 + (minerals_pct * 8) + (dust_pct * 10))
+                est_turb_ntu = round(0.4 + (turbidity_pct * 0.15), 2)
+
+                chem_table_data = {
+                    "Parametr": ["pH Səviyyəsi", "TDS (Minerallaşma)", "Bulanıqlıq (Turbidity)", "Organik Maddə Riski", "Ağır Metal Riski", "Optik Qırılma İndeksi"],
+                    "Qiymət": [f"{est_ph}", f"{est_tds} mq/L", f"{est_turb_ntu} NTU", mol_data["organic_risk"], mol_data["metal_risk"], f"{mol_data['laplacian_var']}"],
+                    "Norma Limit": ["6.5 – 8.5", "< 500 mq/L", "< 1.0 NTU", "Aşağı", "Təhlükəsiz", "< 50.0"],
+                    "Status": [
+                        "Normal" if 6.5 <= est_ph <= 8.5 else "Kənarlaşma",
+                        "İdeal" if est_tds < 500 else "Yüksək",
+                        "Təmiz" if est_turb_ntu < 1.0 else "Bulanıq",
+                        "Təhlükəsiz" if mol_data["organic_risk"] == "Aşağı" else "Yüksək Risk",
+                        "Təhlükəsiz" if mol_data["metal_risk"] == "Təhlükəsiz" else "Təmizlənməlidir",
+                        "Stabil"
+                    ]
+                }
+                st.table(chem_table_data)
+
+    with tabs[1]:
+        st.subheader(t["purify_title"])
+        st.write(t["purify_bottle"])
+        st.write(t["purify_boil"])
+        st.write(t["purify_sodis"])
+
+        st.markdown("---")
+        st.subheader(t["guide_section_title"])
+        v_col1, v_col2 = st.columns(2)
+        with v_col1:
+            st.markdown(f"### {t['guide_1_title']}")
+            st.info("""
+                🛠️ **Səhra Şəraitində Çoxmərhələli Filtr Hazırlanması:**
+                1. Plastik qabın dibini kəsin.
+                2. Qapağa təmiz parça qoyun.
+                3. Aktiv kömür, narın qum və çınqıl əlavə edin.
+                4. Suyu yuxarıdan tədricən süzün.
+            """)
+        with v_col2:
+            st.markdown(f"### {t['guide_2_title']}")
+            st.success("""
+                ☀️ **SODIS Yolu ilə Günəş Sterilizasiyası:**
+                1. Şəffaf PET butulka seçin.
+                2. Süzülmüş su ilə doldurub çalxalayın.
+                3. Günəş altında saxlayın (6-24 saat).
+            """)
+
+    with tabs[2]:
+        st.subheader(t["catalog_title"])
+        catalog_data = {
+            t["cat_type"]: [t["cat_row1_type"], t["cat_row2_type"], t["cat_row3_type"], t["cat_row4_type"]],
+            t["cat_share"]: [97.5, 1.75, 0.7, 0.01],
+            t["cat_char"]: [t["cat_row1_char"], t["cat_row2_char"], t["cat_row3_char"], t["cat_row4_char"]]
+        }
+        st.table(catalog_data)
+
+    with tabs[3]:
+        st.subheader(t["prevent_title"])
+        st.write(t["prevent_1"])
+        st.write(t["prevent_2"])
+        st.write(t["prevent_3"])
+
+
+# ==========================================
+# 4. GEMİNİ SÖHBƏT MÜHƏRRİKİ (STABİL + RETRY)
+# ==========================================
+with ai_col:
+    st.subheader(t["chat_title"])
+    st.caption(t["chat_subtitle"])
+
+    def get_offline_fallback(user_text, lang):
+        text_lower = user_text.lower()
+        if lang == "AZ":
+            if "ph" in text_lower:
+                return "İdeal içməli suyun pH səviyyəsi 6.5 və 8.5 aralığında olmalıdır."
+            if "tds" in text_lower or "minerallaşma" in text_lower:
+                return "TDS suda həll olmuş maddələrin miqdarıdır. İçməli su üçün norma 500 mq/L-dən aşağıdır."
+            return t["missing_key_msg"].format(query=user_text)
+        if lang == "EN":
+            if "ph" in text_lower:
+                return "Normal drinking water pH is between 6.5 and 8.5."
+            return t["missing_key_msg"].format(query=user_text)
+        if "ph" in text_lower:
+            return "Нормальный pH питьевой воды составляет от 6.5 до 8.5."
+        return t["missing_key_msg"].format(query=user_text)
+
+    for message in st.session_state.messages:
+        with st.chat_message(message["role"]):
+            st.write(message["content"])
+
+    if user_input := st.chat_input(t["chat_placeholder"]):
+        st.session_state.messages.append({"role": "user", "content": user_input})
+        with st.chat_message("user"):
+            st.write(user_input)
+
+        with st.chat_message("assistant"):
+            if GEMINI_API_KEY:
+                client = get_genai_client(GEMINI_API_KEY)
+                recent_messages = st.session_state.messages[-6:]
+                contents_payload = [
+                    types.Content(
+                        role="model" if msg["role"] == "assistant" else "user",
+                        parts=[types.Part.from_text(text=msg["content"])]
+                    )
+                    for msg in recent_messages
+                ]
+
+                ans_text = ""
+                max_retries = 2
+
+                with st.spinner("Cavab hazırlanır..."):
+                    for attempt in range(max_retries + 1):
+                        try:
+                            response = client.models.generate_content(
+                                model="gemini-3.8-flash",
+                                contents=contents_payload,
+                                config=types.GenerateContentConfig(
+                                    system_instruction=t["sys_instruct"] + " Keep answers clear and concise unless asked for details.",
+                                    temperature=0.5,
+                                    max_output_tokens=512,
+                                )
+                            )
+                            if response.text and response.text.strip():
+                                ans_text = response.text.strip()
+                                break
+                            ans_text = "Model boş cavab qaytardı."
+                            break
+                        except Exception as exc:
+                            err_str = str(exc)
+                            is_overloaded = "503" in err_str or "UNAVAILABLE" in err_str
+                            if is_overloaded and attempt < max_retries:
+                                time.sleep(1.0 * (attempt + 1))
+                                continue
+                            if is_overloaded:
+                                ans_text = (
+                                    "Serverdə müvəqqəti sıxlıq var (503). Bir az sonra yenidən cəhd edin.\n\n"
+                                    + get_offline_fallback(user_input, lang_choice)
+                                )
+                            else:
+                                ans_text = f"Gemini API xətası: {exc}"
+                            break
+
+                st.write(ans_text)
+            else:
+                ans_text = get_offline_fallback(user_input, lang_choice)
+                st.write(ans_text)
+
+            st.session_state.messages.append({"role": "assistant", "content": ans_text})
+
+    st.markdown("---")
+    st.markdown("### 📚 Əsas Su Terminləri")
+    with st.expander("1. pH Dərəcəsi", expanded=False):
+        st.caption("Suyun turşuluq və ya qələvilik dərəcəsi (6.5 - 8.5).")
+    with st.expander("2. TDS (Minerallaşma)", expanded=False):
+        st.caption("Suda həll olmuş duzlar (< 500 ppm).")
+    with st.expander("3. Bulanıqlıq (NTU)", expanded=False):
+        st.caption("Çöküntü tutqunluğu (< 1.0 NTU).")
