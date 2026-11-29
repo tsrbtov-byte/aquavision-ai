@@ -17,7 +17,7 @@ from google import genai
 from google.genai import types
 
 # ==========================================
-# 1. MÜHİT, AÇAR OXUMA VƏ ARXA PLAN QURĞULARI
+# 1. ENVIRONMENT, KEY LOADING & PAGE SETUP
 # ==========================================
 st.set_page_config(
     page_title="AquaVision AI — Universal Engine",
@@ -28,19 +28,16 @@ st.set_page_config(
 
 
 def get_gemini_api_key() -> str:
-    # 1. Streamlit Secrets (.streamlit/secrets.toml və ya Cloud Secrets)
     try:
         if "GEMINI_API_KEY" in st.secrets and str(st.secrets["GEMINI_API_KEY"]).strip():
             return str(st.secrets["GEMINI_API_KEY"]).strip()
     except Exception:
         pass
 
-    # 2. Sistem mühit dəyişəni (environment variable)
     env_key = os.getenv("GEMINI_API_KEY", "").strip()
     if env_key:
         return env_key
 
-    # 3. Ehtiyat: lazım olsa müvəqqəti olaraq dırnaq arasına açar yaza bilərsiniz
     return ""
 
 
@@ -321,7 +318,7 @@ st.sidebar.metric(label=t["scan_label"], value=f"{st.session_state.scan_count}")
 
 
 # ==========================================
-# 2. ANALİZ MƏNTİQİ, HESABAT VƏ MODELLƏR
+# 2. ANALYSIS LOGIC, REPORTS & MODELS
 # ==========================================
 def analyze_molecular_composition(img_pil):
     img_np = np.array(img_pil)
@@ -428,7 +425,7 @@ transform = transforms.Compose([
 
 
 # ==========================================
-# 3. İNTERFEYS, TARİXÇƏ VƏ HESABAT
+# 3. MAIN INTERFACE, HISTORY & REPORTS
 # ==========================================
 main_col, ai_col = st.columns([0.68, 0.32], gap="medium")
 
@@ -469,104 +466,4 @@ with main_col:
                 turbidity_pct = round(min(40.0, (100 - purity) * 0.35), 2)
                 minerals_pct = round(min(30.0, (100 - purity) * 0.25), 2)
 
-                est_ph = round(6.5 + (minerals_pct / 100.0) * 1.5 - (turbidity_pct / 100.0) * 0.8, 2)
-                est_tds = int(120 + (minerals_pct * 8) + (dust_pct * 10))
-                est_turb_ntu = round(0.4 + (turbidity_pct * 0.15), 2)
-                status_label = t["clean_status"] if purity >= 70.0 else t["warning_status"]
-                sample_name = getattr(image_file, "name", "camera_sample.jpg")
-
-                analysis_record = {
-                    "time": datetime.now().strftime("%H:%M:%S"),
-                    "sample_name": sample_name,
-                    "purity": purity,
-                    "ph": est_ph,
-                    "tds": est_tds,
-                    "turbidity_ntu": est_turb_ntu,
-                    "organic_risk": mol_data["organic_risk"],
-                    "metal_risk": mol_data["metal_risk"],
-                    "edge_density": mol_data["edge_density"],
-                    "laplacian_var": mol_data["laplacian_var"],
-                    "dust_pct": dust_pct,
-                    "turbidity_pct": turbidity_pct,
-                    "minerals_pct": minerals_pct,
-                    "status": status_label,
-                }
-                st.session_state.last_analysis = analysis_record
-                st.session_state.scan_history.insert(0, analysis_record)
-
-        if st.session_state.last_analysis is not None:
-            last = st.session_state.last_analysis
-            st.subheader(t["results_header"])
-            if last["purity"] >= 70.0:
-                st.success(last["status"])
-            else:
-                st.error(last["status"])
-
-            chart_col1, chart_col2 = st.columns(2)
-            with chart_col1:
-                fig_gauge = go.Figure(go.Indicator(
-                    mode="gauge+number",
-                    value=last["purity"],
-                    title={"text": t["purity_score"]},
-                    gauge={
-                        "axis": {"range": [0, 100]},
-                        "bar": {"color": "#00aaff"},
-                        "steps": [
-                            {"range": [0, 50], "color": "#e74c3c"},
-                            {"range": [50, 75], "color": "#f1c40f"},
-                            {"range": [75, 100], "color": "#2ecc71"}
-                        ]
-                    }
-                ))
-                fig_gauge.update_layout(height=260, margin=dict(l=15, r=15, t=30, b=15), paper_bgcolor="rgba(0,0,0,0)", font=dict(color="white"))
-                st.plotly_chart(fig_gauge, use_container_width=True)
-
-            with chart_col2:
-                labels = [t["pie_dust"], t["pie_turb"], t["pie_color"], t["pie_pure"]]
-                values = [last["dust_pct"], last["turbidity_pct"], last["minerals_pct"], max(0.0, last["purity"])]
-                fig_pie = px.pie(names=labels, values=values, title=t["chart_title"], color_discrete_sequence=["#e74c3c", "#e67e22", "#f1c40f", "#3498db"])
-                fig_pie.update_layout(height=260, margin=dict(l=15, r=15, t=30, b=15), paper_bgcolor="rgba(0,0,0,0)", font=dict(color="white"))
-                st.plotly_chart(fig_pie, use_container_width=True)
-
-            st.markdown("---")
-            chem_table_data = {
-                "Parametr": ["pH Səviyyəsi", "TDS (Minerallaşma)", "Bulanıqlıq (Turbidity)", "Organik Maddə Riski", "Ağır Metal Riski", "Optik Qırılma İndeksi"],
-                "Qiymət": [f"{last['ph']}", f"{last['tds']} mq/L", f"{last['turbidity_ntu']} NTU", last["organic_risk"], last["metal_risk"], f"{last['laplacian_var']}"],
-                "Norma Limit": ["6.5 – 8.5", "< 500 mq/L", "< 1.0 NTU", "Aşağı", "Təhlükəsiz", "< 50.0"],
-                "Status": [
-                    "Normal" if 6.5 <= last["ph"] <= 8.5 else "Kənarlaşma",
-                    "İdeal" if last["tds"] < 500 else "Yüksək",
-                    "Təmiz" if last["turbidity_ntu"] < 1.0 else "Bulanıq",
-                    "Təhlükəsiz" if last["organic_risk"] == "Aşağı" else "Yüksək Risk",
-                    "Təhlükəsiz" if last["metal_risk"] == "Təhlükəsiz" else "Təmizlənməlidir",
-                    "Stabil"
-                ]
-            }
-            st.table(chem_table_data)
-
-            dl_col1, dl_col2 = st.columns(2)
-            with dl_col1:
-                st.download_button(
-                    label=t["download_csv_btn"],
-                    data=build_report_csv(last),
-                    file_name="aquavision_report.csv",
-                    mime="text/csv",
-                    use_container_width=True
-                )
-            with dl_col2:
-                st.download_button(
-                    label=t["download_txt_btn"],
-                    data=build_report_txt(last),
-                    file_name="aquavision_report.txt",
-                    mime="text/plain",
-                    use_container_width=True
-                )
-
-        if st.session_state.scan_history:
-            st.markdown("---")
-            st.subheader(t["history_title"])
-            history_rows = {
-                "Vaxt": [r["time"] for r in st.session_state.scan_history[:10]],
-                "Nümunə": [r["sample_name"] for r in st.session_state.scan_history[:10]],
-                "Təmizlik (%)": [r["purity"] for r in st.session_state.scan_history[:10]],
-                "pH": [r["ph"] for r
+                est_ph = round(6.5 + (minerals_pct / 100.0) * 1.5 - (turbidity_pct
