@@ -17,7 +17,7 @@ from google import genai
 from google.genai import types
 
 # ==========================================
-# 1. MÜHİT, AÇAR OXUMA VƏ ARXA PLAN QURĞULARI
+# 1. ENVIRONMENT, KEY LOADING & PAGE SETUP
 # ==========================================
 st.set_page_config(
     page_title="AquaVision AI — Universal Engine",
@@ -94,7 +94,7 @@ TRANSLATIONS = {
         "upload_label": "Su nümunəsi şəklini yükləyin",
         "camera_label": "Su nümunəsinin şəklini çəkin",
         "analyze_btn": "🚀 Maksimum Dəqiqlikli Analizi Başlat",
-        "not_water_warning": "⚠️ Şəkildə su/maye nümunəsi aşkar edilmədi (yemək, insan, kitab/mətn və ya kənar obyekt görünür). Zəhmət olmasa, suyun şəklini yükləyin/çəkin.",
+        "not_water_warning": "⚠️ Şəkildə su nümunəsi aşkar edilmədi (yemək, insan, kitab/mətn və ya kənar obyekt görünür). Zəhmət olmasa, suyun şəklini yükləyin/çəkin.",
         "results_header": "📊 Analiz Nəticələri və Spektral Diaqnostika",
         "purity_score": "Təmizlik Dərəcəsi",
         "clean_status": "Status: TƏMİZ VƏ İÇMƏYƏ YARARLI SU",
@@ -324,78 +324,19 @@ st.sidebar.metric(label=t["scan_label"], value=f"{st.session_state.scan_count}")
 
 
 # ==========================================
-# 2. SU AYIRDEDİCİ, ANALİZ VƏ HESABAT
+# 2. WATER DETECTOR, ANALYSIS & REPORTS
 # ==========================================
 @st.cache_resource
 def get_genai_client(api_key: str):
     return genai.Client(api_key=api_key)
 
 
-def gemini_confirms_water(img_pil, api_key: str) -> tuple[bool | None, float]:
-    if not api_key:
-        return None, 0.0
-
-    buf = io.BytesIO()
-    img_pil.resize((384, 384)).save(buf, format="JPEG", quality=85)
-    img_bytes = buf.getvalue()
-
-    try:
-        client = get_genai_client(api_key)
-        resp = client.models.generate_content(
-            model="gemini-3.8-flash",
-            contents=[
-                types.Content(
-                    role="user",
-                    parts=[
-                        types.Part.from_bytes(data=img_bytes, mime_type="image/jpeg"),
-                        types.Part.from_text(
-                            text=(
-                                "Does this photo show water or a liquid water sample (clean OR dirty/polluted/algae-filled/muddy water in a glass, "
-                                "bottle, sink, pond, river, puddle, or body of water)? Ignore watermarks if water is visible. "
-                                "Answer NO for food, people/skin, book pages/text documents, or dry non-water objects. "
-                                "Reply ONLY in this exact format:\n"
-                                "WATER: YES or NO\n"
-                                "CONFIDENCE: 0.0 to 1.0"
-                            )
-                        ),
-                    ],
-                )
-            ],
-            config=types.GenerateContentConfig(
-                temperature=0.0,
-                max_output_tokens=64,
-            ),
-        )
-        raw = (resp.text or "").strip().upper()
-        is_w = None
-        conf = 0.80
-        for line in raw.splitlines():
-            if line.startswith("WATER:"):
-                val = line.split(":", 1)[1].strip()
-                if val.startswith("YES"):
-                    is_w = True
-                elif val.startswith("NO"):
-                    is_w = False
-            elif line.startswith("CONFIDENCE:"):
-                try:
-                    conf = max(0.0, min(1.0, float(line.split(":", 1)[1].strip())))
-                except ValueError:
-                    pass
-        return is_w, conf
-    except Exception:
-        return None, 0.0
-
-
 def is_likely_water_sample(img_pil) -> tuple[bool, float]:
     """
-    Əvvəlcə Gemini Vision ilə suyun (təmiz və ya çirkli/bulanıq) olub-olmadığını yoxlayır.
-    API yoxdursa və ya cavab vermirsə, çirkli suyu rədd etməyən yumşaq lokal ehtiyat süzgəcdən keçirir.
+    Fast local check to reject books/text, human skin/faces, and vivid multi-hue food/objects
+    without waiting for an extra network round-trip during scanning.
     """
-    ai_is_water, ai_conf = gemini_confirms_water(img_pil, GEMINI_API_KEY)
-    if ai_is_water is not None:
-        return ai_is_water, round(ai_conf, 2)
-
-    img_np = np.array(img_pil.resize((260, 260)))
+    img_np = np.array(img_pil.resize((220, 220)))
     hsv = cv2.cvtColor(img_np, cv2.COLOR_RGB2HSV)
     ycrcb = cv2.cvtColor(img_np, cv2.COLOR_RGB2YCrCb)
     gray = cv2.cvtColor(img_np, cv2.COLOR_RGB2GRAY)
@@ -416,7 +357,6 @@ def is_likely_water_sample(img_pil) -> tuple[bool, float]:
     edges = cv2.Canny(cv2.GaussianBlur(gray, (5, 5), 0), 50, 150)
     edge_density = float(np.count_nonzero(edges) / edges.size)
 
-    # 1. Kitab səhifəsi / ağ sənəd + sıx mətn
     if very_bright_ratio > 0.45 and text_like_density > 0.06:
         return False, 0.10
     if text_like_density > 0.11 and very_bright_ratio > 0.30:
@@ -426,7 +366,6 @@ def is_likely_water_sample(img_pil) -> tuple[bool, float]:
     if very_bright_ratio > 0.85 and dark_text_ratio < 0.015 and laplacian_var < 100:
         return False, 0.20
 
-    # 2. İnsan dərisi / üz
     cr = ycrcb[:, :, 1]
     cb = ycrcb[:, :, 2]
     skin_mask = (
@@ -438,7 +377,6 @@ def is_likely_water_sample(img_pil) -> tuple[bool, float]:
     if skin_ratio > 0.48:
         return False, 0.18
 
-    # 3. Çox əlvan / rəngarəng yemək və ya obyektlər
     high_sat_ratio = float(np.mean(saturation > 140))
     hue_std = float(np.std(hue[saturation > 70])) if np.any(saturation > 70) else 0.0
     if high_sat_ratio > 0.55 and hue_std > 28.0:
@@ -561,7 +499,7 @@ transform = transforms.Compose([
 
 
 # ==========================================
-# 3. İNTERFEYS, TARİXÇƏ VƏ HESABAT
+# 3. INTERFACE, HISTORY & REPORTS
 # ==========================================
 main_col, ai_col = st.columns([0.68, 0.32], gap="medium")
 
@@ -586,52 +524,51 @@ with main_col:
             if st.button(t["analyze_btn"], use_container_width=True):
                 with st.spinner("..."):
                     water_ok, water_conf = is_likely_water_sample(img_pil)
-
-                if not water_ok:
-                    st.warning(f"{t['not_water_warning']} ({int(water_conf * 100)}%)")
-                else:
-                    st.session_state.scan_count += 1
-                    mol_data = analyze_molecular_composition(img_pil)
-                    cv_score = mol_data["score"]
-
-                    if ai_model is not None:
-                        input_tensor = transform(img_pil).unsqueeze(0)
-                        with torch.no_grad():
-                            outputs = ai_model(input_tensor)
-                            probs = torch.softmax(outputs, dim=1)[0]
-                            dl_purity = round(float(probs[0]) * 100, 1)
-                        purity = round((dl_purity * 0.70) + (cv_score * 0.30), 1)
+                    if not water_ok:
+                        st.warning(f"{t['not_water_warning']} ({int(water_conf * 100)}%)")
                     else:
-                        purity = cv_score
+                        st.session_state.scan_count += 1
+                        mol_data = analyze_molecular_composition(img_pil)
+                        cv_score = mol_data["score"]
 
-                    dust_pct = round(min(40.0, (100 - purity) * 0.4), 2)
-                    turbidity_pct = round(min(40.0, (100 - purity) * 0.35), 2)
-                    minerals_pct = round(min(30.0, (100 - purity) * 0.25), 2)
+                        if ai_model is not None:
+                            input_tensor = transform(img_pil).unsqueeze(0)
+                            with torch.no_grad():
+                                outputs = ai_model(input_tensor)
+                                probs = torch.softmax(outputs, dim=1)[0]
+                                dl_purity = round(float(probs[0]) * 100, 1)
+                            purity = round((dl_purity * 0.70) + (cv_score * 0.30), 1)
+                        else:
+                            purity = cv_score
 
-                    est_ph = round(6.5 + (minerals_pct / 100.0) * 1.5 - (turbidity_pct / 100.0) * 0.8, 2)
-                    est_tds = int(120 + (minerals_pct * 8) + (dust_pct * 10))
-                    est_turb_ntu = round(0.4 + (turbidity_pct * 0.15), 2)
-                    status_label = t["clean_status"] if purity >= 70.0 else t["warning_status"]
-                    sample_name = getattr(image_file, "name", "camera_sample.jpg")
+                        dust_pct = round(min(40.0, (100 - purity) * 0.4), 2)
+                        turbidity_pct = round(min(40.0, (100 - purity) * 0.35), 2)
+                        minerals_pct = round(min(30.0, (100 - purity) * 0.25), 2)
 
-                    analysis_record = {
-                        "time": datetime.now().strftime("%H:%M:%S"),
-                        "sample_name": sample_name,
-                        "purity": purity,
-                        "ph": est_ph,
-                        "tds": est_tds,
-                        "turbidity_ntu": est_turb_ntu,
-                        "organic_risk": mol_data["organic_risk"],
-                        "metal_risk": mol_data["metal_risk"],
-                        "edge_density": mol_data["edge_density"],
-                        "laplacian_var": mol_data["laplacian_var"],
-                        "dust_pct": dust_pct,
-                        "turbidity_pct": turbidity_pct,
-                        "minerals_pct": minerals_pct,
-                        "status": status_label,
-                    }
-                    st.session_state.last_analysis = analysis_record
-                    st.session_state.scan_history.insert(0, analysis_record)
+                        est_ph = round(6.5 + (minerals_pct / 100.0) * 1.5 - (turbidity_pct / 100.0) * 0.8, 2)
+                        est_tds = int(120 + (minerals_pct * 8) + (dust_pct * 10))
+                        est_turb_ntu = round(0.4 + (turbidity_pct * 0.15), 2)
+                        status_label = t["clean_status"] if purity >= 70.0 else t["warning_status"]
+                        sample_name = getattr(image_file, "name", "camera_sample.jpg")
+
+                        analysis_record = {
+                            "time": datetime.now().strftime("%H:%M:%S"),
+                            "sample_name": sample_name,
+                            "purity": purity,
+                            "ph": est_ph,
+                            "tds": est_tds,
+                            "turbidity_ntu": est_turb_ntu,
+                            "organic_risk": mol_data["organic_risk"],
+                            "metal_risk": mol_data["metal_risk"],
+                            "edge_density": mol_data["edge_density"],
+                            "laplacian_var": mol_data["laplacian_var"],
+                            "dust_pct": dust_pct,
+                            "turbidity_pct": turbidity_pct,
+                            "minerals_pct": minerals_pct,
+                            "status": status_label,
+                        }
+                        st.session_state.last_analysis = analysis_record
+                        st.session_state.scan_history.insert(0, analysis_record)
 
         if st.session_state.last_analysis is not None:
             last = st.session_state.last_analysis
@@ -762,7 +699,7 @@ with main_col:
 
 
 # ==========================================
-# 4. GEMİNİ SÖHBƏT MÜHƏRRİKİ (KONTEKSTLİ + RETRY)
+# 4. GEMINI CHAT ENGINE (HISTORY-AWARE)
 # ==========================================
 with ai_col:
     st.subheader(t["chat_title"])
@@ -828,51 +765,3 @@ with ai_col:
 
                 ans_text = ""
                 max_retries = 2
-
-                with st.spinner("Cavab hazırlanır..."):
-                    for attempt in range(max_retries + 1):
-                        try:
-                            response = client.models.generate_content(
-                                model="gemini-3.8-flash",
-                                contents=contents_payload,
-                                config=types.GenerateContentConfig(
-                                    system_instruction=t["sys_instruct"] + " Keep answers clear and concise unless asked for details.",
-                                    temperature=0.4,
-                                    max_output_tokens=768,
-                                )
-                            )
-                            if response.text and response.text.strip():
-                                ans_text = response.text.strip()
-                                break
-                            ans_text = "Model boş cavab qaytardı."
-                            break
-                        except Exception as exc:
-                            err_str = str(exc)
-                            is_overloaded = "503" in err_str or "UNAVAILABLE" in err_str
-                            if is_overloaded and attempt < max_retries:
-                                time.sleep(1.0 * (attempt + 1))
-                                continue
-                            if is_overloaded:
-                                ans_text = (
-                                    "Serverdə müvəqqəti sıxlıq var (503). Bir az sonra yenidən cəhd edin.\n\n"
-                                    + get_offline_fallback(user_input, lang_choice)
-                                )
-                            else:
-                                ans_text = f"Gemini API xətası: {exc}"
-                            break
-
-                st.write(ans_text)
-            else:
-                ans_text = get_offline_fallback(user_input, lang_choice)
-                st.write(ans_text)
-
-            st.session_state.messages.append({"role": "assistant", "content": ans_text})
-
-    st.markdown("---")
-    st.markdown("### 📚 Əsas Su Terminləri")
-    with st.expander("1. pH Dərəcəsi", expanded=False):
-        st.caption("Suyun turşuluq və ya qələvilik dərəcəsi (6.5 - 8.5).")
-    with st.expander("2. TDS (Minerallaşma)", expanded=False):
-        st.caption("Suda həll olmuş duzlar (< 500 ppm).")
-    with st.expander("3. Bulanıqlıq (NTU)", expanded=False):
-        st.caption("Çöküntü tutqunluğu (< 1.0 NTU).")
