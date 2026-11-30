@@ -17,7 +17,7 @@ from google import genai
 from google.genai import types
 
 # ==========================================
-# 1. ENVIRONMENT, KEY LOADING & PAGE SETUP
+# 1. MÜHİT, AÇAR OXUMA VƏ ARXA PLAN QURĞULARI
 # ==========================================
 st.set_page_config(
     page_title="AquaVision AI — Universal Engine",
@@ -94,7 +94,7 @@ TRANSLATIONS = {
         "upload_label": "Su nümunəsi şəklini yükləyin",
         "camera_label": "Su nümunəsinin şəklini çəkin",
         "analyze_btn": "🚀 Maksimum Dəqiqlikli Analizi Başlat",
-        "not_water_warning": "⚠️ Şəkildə su/maye nümunəsi aşkar edilmədi (kitab, kağız, mətn və ya sərt səth görünür). Zəhmət olmasa, su nümunəsinin aydın şəklini yükləyin/çəkin.",
+        "not_water_warning": "⚠️ Şəkildə su/maye nümunəsi aşkar edilmədi (yemək, insan, kitab/mətn və ya kənar obyekt görünür). Zəhmət olmasa, suyun şəklini yükləyin/çəkin.",
         "results_header": "📊 Analiz Nəticələri və Spektral Diaqnostika",
         "purity_score": "Təmizlik Dərəcəsi",
         "clean_status": "Status: TƏMİZ VƏ İÇMƏYƏ YARARLI SU",
@@ -165,7 +165,7 @@ TRANSLATIONS = {
         "upload_label": "Upload water sample image",
         "camera_label": "Take water sample photo",
         "analyze_btn": "🚀 Start Maximum Efficiency Analysis",
-        "not_water_warning": "⚠️ No water/liquid sample detected (book, paper, text, or solid surface detected). Please upload or capture a clear photo of a water sample.",
+        "not_water_warning": "⚠️ No water sample detected (food, person, book/text, or non-water object detected). Please upload or take a clear photo of water.",
         "results_header": "📊 Analysis Results & Spectral Diagnostics",
         "purity_score": "Purity Score",
         "clean_status": "Status: CLEAN & POTABLE WATER",
@@ -236,7 +236,7 @@ TRANSLATIONS = {
         "upload_label": "Загрузите изображение образца воды",
         "camera_label": "Сделайте фото образца воды",
         "analyze_btn": "🚀 Начать Высокоточный Анализ",
-        "not_water_warning": "⚠️ Образец воды/жидкости не обнаружен (обнаружены книга, бумага, текст или твердая поверхность). Загрузите или снимите четкое фото воды.",
+        "not_water_warning": "⚠️ Образец воды не обнаружен (обнаружены еда, человек, книга/текст или другой объект). Загрузите или снимите четкое фото воды.",
         "results_header": "📊 Результаты Анализа и Спектральная Диагностика",
         "purity_score": "Уровень Чистоты",
         "clean_status": "Статус: ЧИСТАЯ И ПИТЬЕВАЯ ВОДА",
@@ -324,18 +324,88 @@ st.sidebar.metric(label=t["scan_label"], value=f"{st.session_state.scan_count}")
 
 
 # ==========================================
-# 2. WATER DETECTOR, ANALYSIS & REPORTS
+# 2. SU AYIRDEDİCİ, ANALİZ VƏ HESABAT
 # ==========================================
+@st.cache_resource
+def get_genai_client(api_key: str):
+    return genai.Client(api_key=api_key)
+
+
+def gemini_confirms_water(img_pil, api_key: str) -> tuple[bool | None, float]:
+    if not api_key:
+        return None, 0.0
+
+    buf = io.BytesIO()
+    img_pil.resize((384, 384)).save(buf, format="JPEG", quality=85)
+    img_bytes = buf.getvalue()
+
+    try:
+        client = get_genai_client(api_key)
+        resp = client.models.generate_content(
+            model="gemini-3.8-flash",
+            contents=[
+                types.Content(
+                    role="user",
+                    parts=[
+                        types.Part.from_bytes(data=img_bytes, mime_type="image/jpeg"),
+                        types.Part.from_text(
+                            text=(
+                                "Does this photo show water or a liquid water sample (clean OR dirty/polluted/algae-filled/muddy water in a glass, "
+                                "bottle, sink, pond, river, puddle, or body of water)? Ignore watermarks if water is visible. "
+                                "Answer NO for food, people/skin, book pages/text documents, or dry non-water objects. "
+                                "Reply ONLY in this exact format:\n"
+                                "WATER: YES or NO\n"
+                                "CONFIDENCE: 0.0 to 1.0"
+                            )
+                        ),
+                    ],
+                )
+            ],
+            config=types.GenerateContentConfig(
+                temperature=0.0,
+                max_output_tokens=64,
+            ),
+        )
+        raw = (resp.text or "").strip().upper()
+        is_w = None
+        conf = 0.80
+        for line in raw.splitlines():
+            if line.startswith("WATER:"):
+                val = line.split(":", 1)[1].strip()
+                if val.startswith("YES"):
+                    is_w = True
+                elif val.startswith("NO"):
+                    is_w = False
+            elif line.startswith("CONFIDENCE:"):
+                try:
+                    conf = max(0.0, min(1.0, float(line.split(":", 1)[1].strip())))
+                except ValueError:
+                    pass
+        return is_w, conf
+    except Exception:
+        return None, 0.0
+
+
 def is_likely_water_sample(img_pil) -> tuple[bool, float]:
+    """
+    Əvvəlcə Gemini Vision ilə suyun (təmiz və ya çirkli/bulanıq) olub-olmadığını yoxlayır.
+    API yoxdursa və ya cavab vermirsə, çirkli suyu rədd etməyən yumşaq lokal ehtiyat süzgəcdən keçirir.
+    """
+    ai_is_water, ai_conf = gemini_confirms_water(img_pil, GEMINI_API_KEY)
+    if ai_is_water is not None:
+        return ai_is_water, round(ai_conf, 2)
+
     img_np = np.array(img_pil.resize((260, 260)))
     hsv = cv2.cvtColor(img_np, cv2.COLOR_RGB2HSV)
+    ycrcb = cv2.cvtColor(img_np, cv2.COLOR_RGB2YCrCb)
     gray = cv2.cvtColor(img_np, cv2.COLOR_RGB2GRAY)
 
+    hue = hsv[:, :, 0].astype(np.float32)
     saturation = hsv[:, :, 1].astype(np.float32)
     value = hsv[:, :, 2].astype(np.float32)
 
-    very_bright_ratio = float(np.mean(value > 215))
-    dark_text_ratio = float(np.mean(value < 75))
+    very_bright_ratio = float(np.mean(value > 220))
+    dark_text_ratio = float(np.mean(value < 65))
     laplacian_var = float(cv2.Laplacian(gray, cv2.CV_64F).var())
 
     adapt_bin = cv2.adaptiveThreshold(
@@ -346,31 +416,45 @@ def is_likely_water_sample(img_pil) -> tuple[bool, float]:
     edges = cv2.Canny(cv2.GaussianBlur(gray, (5, 5), 0), 50, 150)
     edge_density = float(np.count_nonzero(edges) / edges.size)
 
-    if very_bright_ratio > 0.35 and (text_like_density > 0.045 or laplacian_var > 600):
-        return False, 0.08
-
-    if text_like_density > 0.08 or laplacian_var > 2200:
+    # 1. Kitab səhifəsi / ağ sənəd + sıx mətn
+    if very_bright_ratio > 0.45 and text_like_density > 0.06:
+        return False, 0.10
+    if text_like_density > 0.11 and very_bright_ratio > 0.30:
         return False, 0.12
+    if np.mean(value) < 15:
+        return False, 0.15
+    if very_bright_ratio > 0.85 and dark_text_ratio < 0.015 and laplacian_var < 100:
+        return False, 0.20
 
-    if np.mean(value) < 20 or edge_density > 0.13:
+    # 2. İnsan dərisi / üz
+    cr = ycrcb[:, :, 1]
+    cb = ycrcb[:, :, 2]
+    skin_mask = (
+        (cr >= 135) & (cr <= 172)
+        & (cb >= 78) & (cb <= 126)
+        & (value >= 50)
+    )
+    skin_ratio = float(np.mean(skin_mask))
+    if skin_ratio > 0.48:
         return False, 0.18
 
-    low_sat_ratio = float(np.mean(saturation < 100))
-    if very_bright_ratio > 0.75 and dark_text_ratio < 0.02 and laplacian_var < 120:
+    # 3. Çox əlvan / rəngarəng yemək və ya obyektlər
+    high_sat_ratio = float(np.mean(saturation > 140))
+    hue_std = float(np.std(hue[saturation > 70])) if np.any(saturation > 70) else 0.0
+    if high_sat_ratio > 0.55 and hue_std > 28.0:
         return False, 0.22
 
     confidence = (
-        0.45 * low_sat_ratio
-        + 0.35 * (1.0 - min(1.0, text_like_density / 0.07))
-        + 0.20 * (1.0 - min(1.0, edge_density / 0.13))
+        0.45 * (1.0 - min(1.0, skin_ratio / 0.48))
+        + 0.30 * (1.0 - min(1.0, text_like_density / 0.11))
+        + 0.25 * (1.0 - min(1.0, edge_density / 0.22))
     )
-    confidence = round(max(0.0, min(1.0, confidence)), 2)
+    confidence = round(max(0.25, min(1.0, confidence)), 2)
 
     is_water = (
-        low_sat_ratio >= 0.40
-        and text_like_density <= 0.055
-        and edge_density <= 0.105
-        and laplacian_var < 1800.0
+        text_like_density <= 0.11
+        and edge_density <= 0.22
+        and skin_ratio <= 0.48
     )
     return is_water, confidence
 
@@ -467,11 +551,6 @@ def load_trained_model():
     return None
 
 
-@st.cache_resource
-def get_genai_client(api_key: str):
-    return genai.Client(api_key=api_key)
-
-
 ai_model = load_trained_model()
 
 transform = transforms.Compose([
@@ -482,7 +561,7 @@ transform = transforms.Compose([
 
 
 # ==========================================
-# 3. INTERFACE, HISTORY & REPORTS
+# 3. İNTERFEYS, TARİXÇƏ VƏ HESABAT
 # ==========================================
 main_col, ai_col = st.columns([0.68, 0.32], gap="medium")
 
@@ -505,9 +584,11 @@ with main_col:
             st.image(img_pil, caption=t["sample_caption"], use_container_width=True)
 
             if st.button(t["analyze_btn"], use_container_width=True):
-                water_ok, water_conf = is_likely_water_sample(img_pil)
+                with st.spinner("..."):
+                    water_ok, water_conf = is_likely_water_sample(img_pil)
+
                 if not water_ok:
-                    st.warning(f"{t['not_water_warning']} (Uyğunluq: {int(water_conf * 100)}%)")
+                    st.warning(f"{t['not_water_warning']} ({int(water_conf * 100)}%)")
                 else:
                     st.session_state.scan_count += 1
                     mol_data = analyze_molecular_composition(img_pil)
@@ -681,7 +762,7 @@ with main_col:
 
 
 # ==========================================
-# 4. GEMINI CHAT ENGINE (HISTORY-AWARE)
+# 4. GEMİNİ SÖHBƏT MÜHƏRRİKİ (KONTEKSTLİ + RETRY)
 # ==========================================
 with ai_col:
     st.subheader(t["chat_title"])
