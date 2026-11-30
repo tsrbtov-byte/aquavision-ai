@@ -17,7 +17,7 @@ from google import genai
 from google.genai import types
 
 # ==========================================
-# 1. MÜHİT, AÇAR OXUMA VƏ ARXA PLAN QURĞULARI
+# 1. ENVIRONMENT, KEY LOADING & PAGE SETUP
 # ==========================================
 st.set_page_config(
     page_title="AquaVision AI — Universal Engine",
@@ -143,11 +143,12 @@ TRANSLATIONS = {
         "clear_history_btn": "🗑️ Tarixçəni Təmizlə",
         "download_csv_btn": "⬇️ CSV Hesabat Yüklə",
         "download_txt_btn": "📄 TXT Hesabat Yüklə",
-        "context_badge": "📌 Son analiz nümunəsi AI assistentə qoşulub",
+        "context_badge": "📌 Analiz tarixçəsi AI assistentə qoşulub",
         "missing_key_msg": "GEMINI_API_KEY təyin edilməyib. Oflayn ehtiyat cavab işlədilir: '{query}' sorğusu yerli rejimdə qəbul edildi.",
         "sys_instruct": (
             "You are a helpful, clear, and analytical AI assistant inside AquaVision AI. "
             "Answer thoroughly across engineering, physics, water quality, and general problem-solving. "
+            "When scan history is provided, use it directly to answer questions about past samples and trends. "
             "Respond strictly in fluent Azerbaijani."
         )
     },
@@ -213,11 +214,12 @@ TRANSLATIONS = {
         "clear_history_btn": "🗑️ Clear History",
         "download_csv_btn": "⬇️ Download CSV Report",
         "download_txt_btn": "📄 Download TXT Report",
-        "context_badge": "📌 Latest sample linked to AI assistant",
+        "context_badge": "📌 Scan history linked to AI assistant",
         "missing_key_msg": "GEMINI_API_KEY is not set. Using offline fallback for: '{query}'.",
         "sys_instruct": (
             "You are a helpful, clear, and analytical AI assistant inside AquaVision AI. "
             "Answer thoroughly across engineering, physics, water quality, and general problem-solving. "
+            "When scan history is provided, use it directly to answer questions about past samples and trends. "
             "Respond strictly in fluent English."
         )
     },
@@ -283,11 +285,12 @@ TRANSLATIONS = {
         "clear_history_btn": "🗑️ Очистить Историю",
         "download_csv_btn": "⬇️ Скачать CSV Отчет",
         "download_txt_btn": "📄 Скачать TXT Отчет",
-        "context_badge": "📌 Последний образец подключен к AI ассистенту",
+        "context_badge": "📌 История сканирований подключена к AI ассистенту",
         "missing_key_msg": "GEMINI_API_KEY не задан. Используется офлайн-резерв для запроса: '{query}'.",
         "sys_instruct": (
             "You are a helpful, clear, and analytical AI assistant inside AquaVision AI. "
             "Answer thoroughly across engineering, physics, water quality, and general problem-solving. "
+            "When scan history is provided, use it directly to answer questions about past samples and trends. "
             "Respond strictly in fluent Russian."
         )
     }
@@ -321,13 +324,9 @@ st.sidebar.metric(label=t["scan_label"], value=f"{st.session_state.scan_count}")
 
 
 # ==========================================
-# 2. SU AYIRDEDİCİ, ANALİZ VƏ HESABAT
+# 2. WATER DETECTOR, ANALYSIS & REPORTS
 # ==========================================
 def is_likely_water_sample(img_pil) -> tuple[bool, float]:
-    """
-    Kitab səhifəsi, mətn, ağ kağız və sərt obyektləri süzərək
-    şəkildə maye/su nümunəsi olub-olmadığını qiymətləndirir.
-    """
     img_np = np.array(img_pil.resize((260, 260)))
     hsv = cv2.cvtColor(img_np, cv2.COLOR_RGB2HSV)
     gray = cv2.cvtColor(img_np, cv2.COLOR_RGB2GRAY)
@@ -439,15 +438,17 @@ def build_report_txt(record: dict) -> str:
     )
 
 
-def format_analysis_context(record: dict) -> str:
-    if not record:
+def format_history_context(history: list[dict], limit: int = 10) -> str:
+    if not history:
         return ""
-    return (
-        f"[Son Su Analizi Konteksti | Vaxt: {record['time']} | Nümunə: {record['sample_name']} | "
-        f"Təmizlik: {record['purity']}% | Status: {record['status']} | pH: {record['ph']} | "
-        f"TDS: {record['tds']} mq/L | Bulanıqlıq: {record['turbidity_ntu']} NTU | "
-        f"Organik Risk: {record['organic_risk']} | Metal Risk: {record['metal_risk']}]"
-    )
+    lines = ["Stored Water Scan History (most recent first):"]
+    for idx, rec in enumerate(history[:limit], start=1):
+        lines.append(
+            f"{idx}. [{rec['time']}] Sample={rec['sample_name']} | Purity={rec['purity']}% | "
+            f"pH={rec['ph']} | TDS={rec['tds']} mg/L | Turbidity={rec['turbidity_ntu']} NTU | "
+            f"OrganicRisk={rec['organic_risk']} | MetalRisk={rec['metal_risk']} | Status={rec['status']}"
+        )
+    return "\n".join(lines)
 
 
 @st.cache_resource
@@ -481,7 +482,7 @@ transform = transforms.Compose([
 
 
 # ==========================================
-# 3. İNTERFEYS, TARİXÇƏ VƏ HESABAT
+# 3. INTERFACE, HISTORY & REPORTS
 # ==========================================
 main_col, ai_col = st.columns([0.68, 0.32], gap="medium")
 
@@ -680,16 +681,24 @@ with main_col:
 
 
 # ==========================================
-# 4. GEMİNİ SÖHBƏT MÜHƏRRİKİ (KONTEKSTLİ + RETRY)
+# 4. GEMINI CHAT ENGINE (HISTORY-AWARE)
 # ==========================================
 with ai_col:
     st.subheader(t["chat_title"])
     st.caption(t["chat_subtitle"])
-    if st.session_state.last_analysis is not None:
+    if st.session_state.scan_history:
         st.caption(t["context_badge"])
 
     def get_offline_fallback(user_text, lang):
         text_lower = user_text.lower()
+        if st.session_state.scan_history:
+            latest = st.session_state.scan_history[0]
+            if any(k in text_lower for k in ["history", "scan", "last", "previous", "tarix", "son", "analiz"]):
+                return (
+                    f"Son skan ({latest['time']}, {latest['sample_name']}): Təmizlik {latest['purity']}%, "
+                    f"pH {latest['ph']}, TDS {latest['tds']} mq/L, Bulanıqlıq {latest['turbidity_ntu']} NTU. "
+                    f"Ümumi skan sayı: {len(st.session_state.scan_history)}."
+                )
         if lang == "AZ":
             if "ph" in text_lower:
                 return "İdeal içməli suyun pH səviyyəsi 6.5 və 8.5 aralığında olmalıdır."
@@ -716,15 +725,15 @@ with ai_col:
         with st.chat_message("assistant"):
             if GEMINI_API_KEY:
                 client = get_genai_client(GEMINI_API_KEY)
-                recent_messages = st.session_state.messages[-6:]
+                recent_messages = st.session_state.messages[-8:]
                 contents_payload = []
 
-                context_str = format_analysis_context(st.session_state.last_analysis)
-                if context_str:
+                history_context_str = format_history_context(st.session_state.scan_history, limit=10)
+                if history_context_str:
                     contents_payload.append(
                         types.Content(
                             role="user",
-                            parts=[types.Part.from_text(text=f"Referans üçün son analiz məlumatı: {context_str}")]
+                            parts=[types.Part.from_text(text=f"Use this scan history automatically when answering questions:\n{history_context_str}")]
                         )
                     )
 
@@ -747,8 +756,8 @@ with ai_col:
                                 contents=contents_payload,
                                 config=types.GenerateContentConfig(
                                     system_instruction=t["sys_instruct"] + " Keep answers clear and concise unless asked for details.",
-                                    temperature=0.5,
-                                    max_output_tokens=512,
+                                    temperature=0.4,
+                                    max_output_tokens=768,
                                 )
                             )
                             if response.text and response.text.strip():
