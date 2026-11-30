@@ -3,6 +3,7 @@ import csv
 import io
 import time
 from datetime import datetime
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError
 import cv2
 import numpy as np
 from PIL import Image
@@ -331,70 +332,84 @@ def get_genai_client(api_key: str):
     return genai.Client(api_key=api_key)
 
 
+def _call_gemini_water_check(img_bytes: bytes, api_key: str) -> tuple[bool | None, float]:
+    client = get_genai_client(api_key)
+    resp = client.models.generate_content(
+        model="gemini-2.5-flash",
+        contents=[
+            types.Content(
+                role="user",
+                parts=[
+                    types.Part.from_bytes(data=img_bytes, mime_type="image/jpeg"),
+                    types.Part.from_text(
+                        text=(
+                            "Does this image show water or liquid water (clean, muddy, polluted, in a glass, "
+                            "bottle, cup, sink, puddle, river, or sea)? Answer NO for food, people/skin, "
+                            "books/text/documents, or solid non-water objects. Reply strictly as:\n"
+                            "WATER: YES or NO\n"
+                            "CONFIDENCE: 0.0 to 1.0"
+                        )
+                    ),
+                ],
+            )
+        ],
+        config=types.GenerateContentConfig(
+            temperature=0.0,
+            max_output_tokens=48,
+        ),
+    )
+    raw = (resp.text or "").strip().upper()
+    is_w = None
+    conf = 0.85
+    for line in raw.splitlines():
+        if line.startswith("WATER:"):
+            val = line.split(":", 1)[1].strip()
+            if val.startswith("YES"):
+                is_w = True
+            elif val.startswith("NO"):
+                is_w = False
+        elif line.startswith("CONFIDENCE:"):
+            try:
+                conf = max(0.0, min(1.0, float(line.split(":", 1)[1].strip())))
+            except ValueError:
+                pass
+    return is_w, conf
+
+
 def is_likely_water_sample(img_pil) -> tuple[bool, float]:
     """
-    Fast local check to reject books/text, human skin/faces, and vivid multi-hue food/objects
-    without waiting for an extra network round-trip during scanning.
+    Uses Gemini vision with a strict timeout so water vs. non-water is accurate
+    and fast, falling back cleanly if offline or timed out.
     """
-    img_np = np.array(img_pil.resize((220, 220)))
-    hsv = cv2.cvtColor(img_np, cv2.COLOR_RGB2HSV)
-    ycrcb = cv2.cvtColor(img_np, cv2.COLOR_RGB2YCrCb)
-    gray = cv2.cvtColor(img_np, cv2.COLOR_RGB2GRAY)
+    if GEMINI_API_KEY:
+        buf = io.BytesIO()
+        img_pil.resize((256, 256)).save(buf, format="JPEG", quality=75)
+        img_bytes = buf.getvalue()
+        try:
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                future = pool.submit(_call_gemini_water_check, img_bytes, GEMINI_API_KEY)
+                ai_is_water, ai_conf = future.result(timeout=4.5)
+            if ai_is_water is not None:
+                return ai_is_water, round(ai_conf, 2)
+        except (FuturesTimeoutError, Exception):
+            pass
 
-    hue = hsv[:, :, 0].astype(np.float32)
+    # Permissive fallback so real water photos are never blocked when offline
+    img_np = np.array(img_pil.resize((200, 200)))
+    hsv = cv2.cvtColor(img_np, cv2.COLOR_RGB2HSV)
     saturation = hsv[:, :, 1].astype(np.float32)
     value = hsv[:, :, 2].astype(np.float32)
+    hue = hsv[:, :, 0].astype(np.float32)
 
-    very_bright_ratio = float(np.mean(value > 220))
-    dark_text_ratio = float(np.mean(value < 65))
-    laplacian_var = float(cv2.Laplacian(gray, cv2.CV_64F).var())
-
-    adapt_bin = cv2.adaptiveThreshold(
-        gray.astype(np.uint8), 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 15, 8
-    )
-    text_like_density = float(np.count_nonzero(adapt_bin) / adapt_bin.size)
-
-    edges = cv2.Canny(cv2.GaussianBlur(gray, (5, 5), 0), 50, 150)
-    edge_density = float(np.count_nonzero(edges) / edges.size)
-
-    if very_bright_ratio > 0.45 and text_like_density > 0.06:
-        return False, 0.10
-    if text_like_density > 0.11 and very_bright_ratio > 0.30:
-        return False, 0.12
-    if np.mean(value) < 15:
-        return False, 0.15
-    if very_bright_ratio > 0.85 and dark_text_ratio < 0.015 and laplacian_var < 100:
+    if np.mean(value) < 12 or np.mean(value) > 248:
         return False, 0.20
 
-    cr = ycrcb[:, :, 1]
-    cb = ycrcb[:, :, 2]
-    skin_mask = (
-        (cr >= 135) & (cr <= 172)
-        & (cb >= 78) & (cb <= 126)
-        & (value >= 50)
-    )
-    skin_ratio = float(np.mean(skin_mask))
-    if skin_ratio > 0.48:
-        return False, 0.18
+    high_sat_ratio = float(np.mean(saturation > 155))
+    hue_std = float(np.std(hue[saturation > 80])) if np.any(saturation > 80) else 0.0
+    if high_sat_ratio > 0.65 and hue_std > 32.0:
+        return False, 0.25
 
-    high_sat_ratio = float(np.mean(saturation > 140))
-    hue_std = float(np.std(hue[saturation > 70])) if np.any(saturation > 70) else 0.0
-    if high_sat_ratio > 0.55 and hue_std > 28.0:
-        return False, 0.22
-
-    confidence = (
-        0.45 * (1.0 - min(1.0, skin_ratio / 0.48))
-        + 0.30 * (1.0 - min(1.0, text_like_density / 0.11))
-        + 0.25 * (1.0 - min(1.0, edge_density / 0.22))
-    )
-    confidence = round(max(0.25, min(1.0, confidence)), 2)
-
-    is_water = (
-        text_like_density <= 0.11
-        and edge_density <= 0.22
-        and skin_ratio <= 0.48
-    )
-    return is_water, confidence
+    return True, 0.70
 
 
 def analyze_molecular_composition(img_pil):
@@ -635,133 +650,4 @@ with main_col:
                     data=build_report_txt(last),
                     file_name="aquavision_report.txt",
                     mime="text/plain",
-                    use_container_width=True
-                )
-
-        if st.session_state.scan_history:
-            st.markdown("---")
-            st.subheader(t["history_title"])
-            recent_history = st.session_state.scan_history[:10]
-            history_rows = {
-                "Vaxt": [r["time"] for r in recent_history],
-                "Nümunə": [r["sample_name"] for r in recent_history],
-                "Təmizlik (%)": [r["purity"] for r in recent_history],
-                "pH": [r["ph"] for r in recent_history],
-                "TDS (mq/L)": [r["tds"] for r in recent_history],
-                "NTU": [r["turbidity_ntu"] for r in recent_history],
-            }
-            st.table(history_rows)
-            if st.button(t["clear_history_btn"], use_container_width=True):
-                st.session_state.scan_history = []
-                st.rerun()
-
-    with tabs[1]:
-        st.subheader(t["purify_title"])
-        st.write(t["purify_bottle"])
-        st.write(t["purify_boil"])
-        st.write(t["purify_sodis"])
-
-        st.markdown("---")
-        st.subheader(t["guide_section_title"])
-        v_col1, v_col2 = st.columns(2)
-        with v_col1:
-            st.markdown(f"### {t['guide_1_title']}")
-            st.info("""
-                🛠️ **Səhra Şəraitində Çoxmərhələli Filtr Hazırlanması:**
-                1. Plastik qabın dibini kəsin.
-                2. Qapağa təmiz parça qoyun.
-                3. Aktiv kömür, narın qum və çınqıl əlavə edin.
-                4. Suyu yuxarıdan tədricən süzün.
-            """)
-        with v_col2:
-            st.markdown(f"### {t['guide_2_title']}")
-            st.success("""
-                ☀️ **SODIS Yolu ilə Günəş Sterilizasiyası:**
-                1. Şəffaf PET butulka seçin.
-                2. Süzülmüş su ilə doldurub çalxalayın.
-                3. Günəş altında saxlayın (6-24 saat).
-            """)
-
-    with tabs[2]:
-        st.subheader(t["catalog_title"])
-        catalog_data = {
-            t["cat_type"]: [t["cat_row1_type"], t["cat_row2_type"], t["cat_row3_type"], t["cat_row4_type"]],
-            t["cat_share"]: [97.5, 1.75, 0.7, 0.01],
-            t["cat_char"]: [t["cat_row1_char"], t["cat_row2_char"], t["cat_row3_char"], t["cat_row4_char"]]
-        }
-        st.table(catalog_data)
-
-    with tabs[3]:
-        st.subheader(t["prevent_title"])
-        st.write(t["prevent_1"])
-        st.write(t["prevent_2"])
-        st.write(t["prevent_3"])
-
-
-# ==========================================
-# 4. GEMINI CHAT ENGINE (HISTORY-AWARE)
-# ==========================================
-with ai_col:
-    st.subheader(t["chat_title"])
-    st.caption(t["chat_subtitle"])
-    if st.session_state.scan_history:
-        st.caption(t["context_badge"])
-
-    def get_offline_fallback(user_text, lang):
-        text_lower = user_text.lower()
-        if st.session_state.scan_history:
-            latest = st.session_state.scan_history[0]
-            if any(k in text_lower for k in ["history", "scan", "last", "previous", "tarix", "son", "analiz"]):
-                return (
-                    f"Son skan ({latest['time']}, {latest['sample_name']}): Təmizlik {latest['purity']}%, "
-                    f"pH {latest['ph']}, TDS {latest['tds']} mq/L, Bulanıqlıq {latest['turbidity_ntu']} NTU. "
-                    f"Ümumi skan sayı: {len(st.session_state.scan_history)}."
-                )
-        if lang == "AZ":
-            if "ph" in text_lower:
-                return "İdeal içməli suyun pH səviyyəsi 6.5 və 8.5 aralığında olmalıdır."
-            if "tds" in text_lower or "minerallaşma" in text_lower:
-                return "TDS suda həll olmuş maddələrin miqdarıdır. İçməli su üçün norma 500 mq/L-dən aşağıdır."
-            return t["missing_key_msg"].format(query=user_text)
-        if lang == "EN":
-            if "ph" in text_lower:
-                return "Normal drinking water pH is between 6.5 and 8.5."
-            return t["missing_key_msg"].format(query=user_text)
-        if "ph" in text_lower:
-            return "Нормальный pH питьевой воды составляет от 6.5 до 8.5."
-        return t["missing_key_msg"].format(query=user_text)
-
-    for message in st.session_state.messages:
-        with st.chat_message(message["role"]):
-            st.write(message["content"])
-
-    if user_input := st.chat_input(t["chat_placeholder"]):
-        st.session_state.messages.append({"role": "user", "content": user_input})
-        with st.chat_message("user"):
-            st.write(user_input)
-
-        with st.chat_message("assistant"):
-            if GEMINI_API_KEY:
-                client = get_genai_client(GEMINI_API_KEY)
-                recent_messages = st.session_state.messages[-8:]
-                contents_payload = []
-
-                history_context_str = format_history_context(st.session_state.scan_history, limit=10)
-                if history_context_str:
-                    contents_payload.append(
-                        types.Content(
-                            role="user",
-                            parts=[types.Part.from_text(text=f"Use this scan history automatically when answering questions:\n{history_context_str}")]
-                        )
-                    )
-
-                for msg in recent_messages:
-                    contents_payload.append(
-                        types.Content(
-                            role="model" if msg["role"] == "assistant" else "user",
-                            parts=[types.Part.from_text(text=msg["content"])]
-                        )
-                    )
-
-                ans_text = ""
-                max_retries = 2
+                    use_container_
