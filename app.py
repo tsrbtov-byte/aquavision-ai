@@ -664,4 +664,118 @@ with main_col:
         st.table(catalog_data)
 
     with tabs[3]:
-        st.
+        st.subheader(t["prevent_title"])
+        st.write(t["prevent_1"])
+        st.write(t["prevent_2"])
+        st.write(t["prevent_3"])
+
+
+# ==========================================
+# 4. GEMINI CHAT ENGINE (HISTORY-AWARE)
+# ==========================================
+with ai_col:
+    st.subheader(t["chat_title"])
+    st.caption(t["chat_subtitle"])
+    if st.session_state.scan_history:
+        st.caption(t["context_badge"])
+
+    def get_offline_fallback(user_text, lang):
+        text_lower = user_text.lower()
+        if st.session_state.scan_history:
+            latest = st.session_state.scan_history[0]
+            if any(k in text_lower for k in ["history", "scan", "last", "previous", "tarix", "son", "analiz"]):
+                return (
+                    f"Son skan ({latest['time']}, {latest['sample_name']}): Təmizlik {latest['purity']}%, "
+                    f"pH {latest['ph']}, TDS {latest['tds']} mq/L, Bulanıqlıq {latest['turbidity_ntu']} NTU. "
+                    f"Ümumi skan sayı: {len(st.session_state.scan_history)}."
+                )
+        if lang == "AZ":
+            if "ph" in text_lower:
+                return "İdeal içməli suyun pH səviyyəsi 6.5 və 8.5 aralığında olmalıdır."
+            if "tds" in text_lower or "minerallaşma" in text_lower:
+                return "TDS suda həll olmuş maddələrin miqdarıdır. İçməli su üçün norma 500 mq/L-dən aşağıdır."
+            return t["missing_key_msg"].format(query=user_text)
+        if lang == "EN":
+            if "ph" in text_lower:
+                return "Normal drinking water pH is between 6.5 and 8.5."
+            return t["missing_key_msg"].format(query=user_text)
+        if "ph" in text_lower:
+            return "Нормальный pH питьевой воды составляет от 6.5 до 8.5."
+        return t["missing_key_msg"].format(query=user_text)
+
+    for message in st.session_state.messages:
+        with st.chat_message(message["role"]):
+            st.write(message["content"])
+
+    if user_input := st.chat_input(t["chat_placeholder"]):
+        st.session_state.messages.append({"role": "user", "content": user_input})
+        with st.chat_message("user"):
+            st.write(user_input)
+
+        with st.chat_message("assistant"):
+            if GEMINI_API_KEY:
+                client = get_genai_client(GEMINI_API_KEY)
+                recent_messages = st.session_state.messages[-8:]
+                contents_payload = []
+
+                history_context_str = format_history_context(st.session_state.scan_history, limit=10)
+                if history_context_str:
+                    contents_payload.append(
+                        types.Content(
+                            role="user",
+                            parts=[types.Part.from_text(text=f"Use this scan history automatically when answering questions:\n{history_context_str}")]
+                        )
+                    )
+
+                for msg in recent_messages:
+                    contents_payload.append(
+                        types.Content(
+                            role="model" if msg["role"] == "assistant" else "user",
+                            parts=[types.Part.from_text(text=msg["content"])]
+                        )
+                    )
+
+                ans_text = ""
+                max_retries = 2
+
+                with st.spinner("Cavab hazırlanır..."):
+                    for attempt in range(max_retries + 1):
+                        try:
+                            response = client.models.generate_content(
+                                model="gemini-2.5-flash",
+                                contents=contents_payload,
+                                config=types.GenerateContentConfig(
+                                    system_instruction=t["sys_instruct"] + " Keep answers clear and concise unless asked for details.",
+                                    temperature=0.4,
+                                    max_output_tokens=768,
+                                )
+                            )
+                            if response.text and response.text.strip():
+                                ans_text = response.text.strip()
+                                break
+                            ans_text = "Model boş cavab qaytardı."
+                            break
+                        except Exception as exc:
+                            err_str = str(exc)
+                            is_overloaded = "503" in err_str or "UNAVAILABLE" in err_str
+                            if is_overloaded and attempt < max_retries:
+                                time.sleep(1.0 * (attempt + 1))
+                                continue
+                            if is_overloaded:
+                                ans_text = (
+                                    "Serverdə müvəqqəti sıxlıq var (503). Bir az sonra yenidən cəhd edin.\n\n"
+                                    + get_offline_fallback(user_input, lang_choice)
+                                )
+                            else:
+                                ans_text = f"Gemini API xətası: {exc}"
+                            break
+
+                st.write(ans_text)
+            else:
+                ans_text = get_offline_fallback(user_input, lang_choice)
+                st.write(ans_text)
+
+            st.session_state.messages.append({"role": "assistant", "content": ans_text})
+
+    st.markdown("---")
+    st.markdown("###)
