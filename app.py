@@ -60,78 +60,91 @@ st.markdown("""
 
     .stApp {
         background:
-            radial-gradient(circle at 12% 18%, rgba(56, 189, 248, 0.28), transparent 36%),
-            radial-gradient(circle at 86% 14%, rgba(129, 140, 248, 0.25), transparent 38%),
-            radial-gradient(circle at 52% 88%, rgba(20, 184, 166, 0.22), transparent 42%),
-            linear-gradient(145deg, #07131d 0%, #0d2233 48%, #091724 100%);
+            radial-gradient(circle at 10% 15%, rgba(56, 189, 248, 0.42), transparent 38%),
+            radial-gradient(circle at 88% 18%, rgba(168, 85, 247, 0.36), transparent 40%),
+            radial-gradient(circle at 75% 82%, rgba(14, 165, 233, 0.34), transparent 42%),
+            radial-gradient(circle at 22% 85%, rgba(45, 212, 191, 0.30), transparent 40%),
+            linear-gradient(135deg, #050d16 0%, #0a1b2c 45%, #071320 100%);
         color: #f8fafc;
     }
 
     div[data-testid="stSidebar"] {
-        background: rgba(10, 22, 34, 0.62) !important;
-        backdrop-filter: blur(24px) saturate(180%);
-        -webkit-backdrop-filter: blur(24px) saturate(180%);
-        border-right: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(12, 26, 42, 0.48) !important;
+        backdrop-filter: blur(32px) saturate(210%);
+        -webkit-backdrop-filter: blur(32px) saturate(210%);
+        border-right: 1px solid rgba(255, 255, 255, 0.22);
     }
 
     div[data-testid="stVerticalBlock"] > div[data-testid="stVerticalBlockBorderWrapper"],
     div[data-testid="stExpander"],
     div[data-testid="stAlert"],
     div[data-testid="stTable"] {
-        background: rgba(255, 255, 255, 0.06);
-        backdrop-filter: blur(20px) saturate(170%);
-        -webkit-backdrop-filter: blur(20px) saturate(170%);
-        border: 1px solid rgba(255, 255, 255, 0.16);
-        border-radius: 18px;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+        background: rgba(255, 255, 255, 0.085);
+        backdrop-filter: blur(28px) saturate(210%);
+        -webkit-backdrop-filter: blur(28px) saturate(210%);
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        border-radius: 22px;
+        box-shadow:
+            0 16px 40px rgba(0, 0, 0, 0.36),
+            inset 0 1.5px 0 rgba(255, 255, 255, 0.34),
+            inset 0 -1px 0 rgba(255, 255, 255, 0.08);
     }
 
     div[data-testid="stMetric"] {
-        background: rgba(255, 255, 255, 0.07);
-        backdrop-filter: blur(18px) saturate(175%);
-        -webkit-backdrop-filter: blur(18px) saturate(175%);
-        border: 1px solid rgba(255, 255, 255, 0.16);
-        border-radius: 16px;
-        padding: 12px 14px;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.095);
+        backdrop-filter: blur(26px) saturate(205%);
+        -webkit-backdrop-filter: blur(26px) saturate(205%);
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        border-radius: 20px;
+        padding: 14px 16px;
+        box-shadow:
+            0 12px 32px rgba(0, 0, 0, 0.28),
+            inset 0 1.5px 0 rgba(255, 255, 255, 0.32);
     }
 
     .stButton>button {
-        background: linear-gradient(135deg, rgba(14, 165, 233, 0.62), rgba(2, 132, 199, 0.45));
-        backdrop-filter: blur(16px) saturate(180%);
-        -webkit-backdrop-filter: blur(16px) saturate(180%);
+        background: linear-gradient(135deg, rgba(56, 189, 248, 0.45), rgba(99, 102, 241, 0.32));
+        backdrop-filter: blur(22px) saturate(200%);
+        -webkit-backdrop-filter: blur(22px) saturate(200%);
         color: #ffffff;
-        border-radius: 14px;
-        border: 1px solid rgba(255, 255, 255, 0.24);
-        padding: 0.68rem 1rem;
+        border-radius: 16px;
+        border: 1px solid rgba(255, 255, 255, 0.32);
+        padding: 0.72rem 1rem;
         font-weight: 600;
         width: 100%;
-        box-shadow: 0 8px 22px rgba(2, 132, 199, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+        box-shadow:
+            0 10px 26px rgba(14, 165, 233, 0.25),
+            inset 0 1.5px 0 rgba(255, 255, 255, 0.45);
         transition: all 0.22s ease;
     }
 
     .stButton>button:hover {
-        background: linear-gradient(135deg, rgba(56, 189, 248, 0.78), rgba(14, 165, 233, 0.60));
-        border-color: rgba(255, 255, 255, 0.42);
-        transform: translateY(-1px);
-        box-shadow: 0 12px 26px rgba(56, 189, 248, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+        background: linear-gradient(135deg, rgba(56, 189, 248, 0.65), rgba(129, 140, 248, 0.48));
+        border-color: rgba(255, 255, 255, 0.52);
+        transform: translateY(-2px);
+        box-shadow:
+            0 14px 32px rgba(56, 189, 248, 0.38),
+            inset 0 1.5px 0 rgba(255, 255, 255, 0.58);
     }
 
     .stTabs [data-baseweb="tab-list"] {
         gap: 8px;
         overflow-x: auto;
-        background: rgba(255, 255, 255, 0.05);
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
-        padding: 6px;
-        border-radius: 16px;
-        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.075);
+        backdrop-filter: blur(24px) saturate(200%);
+        -webkit-backdrop-filter: blur(24px) saturate(200%);
+        padding: 7px;
+        border-radius: 20px;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        box-shadow:
+            0 10px 28px rgba(0, 0, 0, 0.25),
+            inset 0 1px 0 rgba(255, 255, 255, 0.28);
     }
 
     .stTabs [data-baseweb="tab"] {
         background: transparent;
-        border-radius: 12px;
-        color: rgba(248, 250, 252, 0.82);
+        border-radius: 14px;
+        color: rgba(248, 250, 252, 0.84);
         padding: 8px 14px;
         font-size: 14px;
         font-weight: 500;
@@ -139,42 +152,49 @@ st.markdown("""
     }
 
     .stTabs [aria-selected="true"] {
-        background: rgba(255, 255, 255, 0.16) !important;
+        background: rgba(255, 255, 255, 0.22) !important;
         color: #ffffff !important;
-        border: 1px solid rgba(255, 255, 255, 0.26) !important;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+        border: 1px solid rgba(255, 255, 255, 0.38) !important;
+        box-shadow:
+            0 6px 18px rgba(0, 0, 0, 0.2),
+            inset 0 1.5px 0 rgba(255, 255, 255, 0.45);
     }
 
     div[data-testid="stTextInput"] input,
     div[data-testid="stSelectbox"] > div > div,
     div[data-testid="stChatInput"] textarea {
-        background: rgba(255, 255, 255, 0.08) !important;
-        backdrop-filter: blur(14px) !important;
-        -webkit-backdrop-filter: blur(14px) !important;
+        background: rgba(255, 255, 255, 0.10) !important;
+        backdrop-filter: blur(22px) saturate(195%) !important;
+        -webkit-backdrop-filter: blur(22px) saturate(195%) !important;
         color: #ffffff !important;
-        border: 1px solid rgba(255, 255, 255, 0.18) !important;
-        border-radius: 14px !important;
+        border: 1px solid rgba(255, 255, 255, 0.26) !important;
+        border-radius: 16px !important;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
     }
 
     div[data-testid="stChatMessage"] {
-        background: rgba(255, 255, 255, 0.06);
-        backdrop-filter: blur(18px) saturate(170%);
-        -webkit-backdrop-filter: blur(18px) saturate(170%);
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 16px;
-        padding: 10px 14px;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.085);
+        backdrop-filter: blur(26px) saturate(205%);
+        -webkit-backdrop-filter: blur(26px) saturate(205%);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        border-radius: 20px;
+        padding: 12px 16px;
+        box-shadow:
+            0 10px 28px rgba(0, 0, 0, 0.25),
+            inset 0 1.5px 0 rgba(255, 255, 255, 0.30);
     }
 
     .metric-card {
-        background: rgba(255, 255, 255, 0.07);
-        backdrop-filter: blur(18px) saturate(175%);
-        -webkit-backdrop-filter: blur(18px) saturate(175%);
-        border: 1px solid rgba(255, 255, 255, 0.16);
-        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.09);
+        backdrop-filter: blur(26px) saturate(205%);
+        -webkit-backdrop-filter: blur(26px) saturate(205%);
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        border-radius: 20px;
         padding: 14px 18px;
         margin-bottom: 12px;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+        box-shadow:
+            0 12px 32px rgba(0, 0, 0, 0.28),
+            inset 0 1.5px 0 rgba(255, 255, 255, 0.32);
     }
     </style>
 """, unsafe_allow_html=True)
@@ -1261,115 +1281,134 @@ with ai_col:
             st.rerun()
 
     if st.session_state.jarvis_active:
-        st.info("JARVIS aktivdir: **🎙️ Danış** ilə səslə sual verin, cavab səsləndiriləcək.")
+        st.info("JARVIS aktivdir: **🎙️ Danış** düyməsinə basın, danışın və susduqda sual göndəriləcək.")
         rec_lang = {"AZ": "tr-TR", "EN": "en-US", "RU": "ru-RU"}.get(lang_choice, "en-US")
         components.html(
             f"""
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 6px 0;">
                 <button id="jarvisMicBtn" type="button" style="
-                    background:rgba(56,189,248,0.32);backdrop-filter:blur(12px);
-                    color:#fff;border:1px solid rgba(255,255,255,0.28);border-radius:10px;
+                    background:rgba(56,189,248,0.35);backdrop-filter:blur(16px);
+                    color:#fff;border:1px solid rgba(255,255,255,0.34);border-radius:12px;
                     padding:7px 12px;font-weight:600;cursor:pointer;font-size:12px;">
                     🎙️ Danış
                 </button>
-                <button id="jarvisTestVoiceBtn" type="button" style="
-                    background:rgba(34,197,94,0.28);backdrop-filter:blur(12px);
-                    color:#fff;border:1px solid rgba(255,255,255,0.25);border-radius:10px;
-                    padding:7px 12px;font-weight:600;cursor:pointer;font-size:12px;">
-                    🔊 Səsi Yoxla
+                <button id="jarvisStopBtn" type="button" style="
+                    background:rgba(239,68,68,0.28);backdrop-filter:blur(16px);
+                    color:#fff;border:1px solid rgba(255,255,255,0.28);border-radius:12px;
+                    padding:7px 10px;font-weight:600;cursor:pointer;font-size:12px;">
+                    ⏹️ Dayandır
                 </button>
-                <span id="jarvisMicStatus" style="color:#cbd5e1;font-size:12px;">Hazırdır</span>
+                <span id="jarvisMicStatus" style="color:#e2e8f0;font-size:12px;">Hazırdır</span>
             </div>
             <script>
             (function() {{
                 const btn = document.getElementById("jarvisMicBtn");
-                const testBtn = document.getElementById("jarvisTestVoiceBtn");
+                const stopBtn = document.getElementById("jarvisStopBtn");
                 const statusEl = document.getElementById("jarvisMicStatus");
-
-                function speakDirect(text, langCode) {{
-                    if (!('speechSynthesis' in window)) {{
-                        statusEl.textContent = "Brauzer speechSynthesis dəstəkləmir.";
-                        return;
-                    }}
-                    window.speechSynthesis.cancel();
-                    const utter = new SpeechSynthesisUtterance(text);
-                    const voices = window.speechSynthesis.getVoices() || [];
-                    const prefix = (langCode || "en-US").split("-")[0].toLowerCase();
-                    const matched = voices.find(v => (v.lang || "").toLowerCase().startsWith(prefix));
-                    if (matched) {{
-                        utter.voice = matched;
-                        utter.lang = matched.lang;
-                    }} else {{
-                        utter.lang = langCode;
-                    }}
-                    utter.rate = 1.0;
-                    utter.volume = 1.0;
-                    utter.onstart = function() {{ statusEl.textContent = "Səs oxunur..."; }};
-                    utter.onend = function() {{ statusEl.textContent = "Hazırdır"; }};
-                    utter.onerror = function(ev) {{ statusEl.textContent = "Səs xətası: " + (ev.error || "səs çıxışı bağlıdır"); }};
-                    window.speechSynthesis.speak(utter);
-                }}
-
-                if ('speechSynthesis' in window && window.speechSynthesis.onvoiceschanged !== undefined) {{
-                    window.speechSynthesis.onvoiceschanged = function() {{}};
-                }}
-
-                testBtn.onclick = function() {{
-                    speakDirect("JARVIS səs sistemi hazırdır.", "{rec_lang}");
-                }};
-
                 const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+
                 if (!SpeechRec) {{
-                    statusEl.textContent = "Mikrofon API bu brauzerdə yoxdur (klaviatura diktəsindən istifadə edin).";
+                    statusEl.textContent = "Mikrofon API bu brauzerdə yoxdur.";
                     btn.disabled = true;
                     return;
                 }}
 
                 let activeRec = null;
+                let finalTranscript = "";
+                let silenceTimer = null;
+
+                function submitTranscript(text) {{
+                    const cleaned = (text || "").trim();
+                    if (!cleaned) return;
+                    const doc = window.parent ? window.parent.document : document;
+                    const inputs = doc.querySelectorAll('textarea[data-testid="stChatInputTextArea"], input[data-testid="stChatInputTextArea"]');
+                    if (inputs.length > 0) {{
+                        const box = inputs[inputs.length - 1];
+                        const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, "value");
+                        if (setter && setter.set) {{
+                            setter.set.call(box, cleaned);
+                        }} else {{
+                            box.value = cleaned;
+                        }}
+                        box.dispatchEvent(new Event("input", {{ bubbles: true }}));
+                        box.dispatchEvent(new KeyboardEvent("keydown", {{ key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true }}));
+                    }}
+                }}
+
+                stopBtn.onclick = function() {{
+                    if (silenceTimer) clearTimeout(silenceTimer);
+                    if (activeRec) {{
+                        try {{ activeRec.stop(); }} catch (e) {{}}
+                    }}
+                    statusEl.textContent = "Dayandırıldı";
+                }};
+
                 btn.onclick = function() {{
+                    if (silenceTimer) clearTimeout(silenceTimer);
                     if (activeRec) {{
                         try {{ activeRec.abort(); }} catch (e) {{}}
                         activeRec = null;
                     }}
+
+                    finalTranscript = "";
                     const rec = new SpeechRec();
                     activeRec = rec;
                     rec.lang = "{rec_lang}";
-                    rec.interimResults = false;
+                    rec.continuous = true;
+                    rec.interimResults = true;
                     rec.maxAlternatives = 1;
-                    statusEl.textContent = "Dinləyirəm... İndi danışın";
+                    statusEl.textContent = "Dinləyirəm... danışın";
 
                     rec.onresult = function(event) {{
-                        const transcript = event.results[0][0].transcript || "";
-                        statusEl.textContent = "Eşidildi: " + transcript;
-                        const doc = window.parent ? window.parent.document : document;
-                        const inputs = doc.querySelectorAll('textarea[data-testid="stChatInputTextArea"], input[data-testid="stChatInputTextArea"]');
-                        if (inputs.length > 0) {{
-                            const box = inputs[inputs.length - 1];
-                            const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, "value");
-                            if (setter && setter.set) {{
-                                setter.set.call(box, transcript);
+                        let interim = "";
+                        let latestFinal = "";
+                        for (let i = 0; i < event.results.length; i++) {{
+                            const piece = event.results[i][0].transcript || "";
+                            if (event.results[i].isFinal) {{
+                                latestFinal += piece + " ";
                             }} else {{
-                                box.value = transcript;
+                                interim += piece;
                             }}
-                            box.dispatchEvent(new Event("input", {{ bubbles: true }}));
-                            box.dispatchEvent(new KeyboardEvent("keydown", {{ key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true }}));
                         }}
+                        if (latestFinal.trim()) {{
+                            finalTranscript = latestFinal.trim();
+                        }}
+                        const shown = (finalTranscript + " " + interim).trim();
+                        if (shown) {{
+                            statusEl.textContent = "Eşidilir: " + shown;
+                        }}
+
+                        if (silenceTimer) clearTimeout(silenceTimer);
+                        silenceTimer = setTimeout(function() {{
+                            const toSend = (finalTranscript || interim).trim();
+                            if (toSend) {{
+                                statusEl.textContent = "Göndərilir: " + toSend;
+                                try {{ rec.stop(); }} catch (e) {{}}
+                                submitTranscript(toSend);
+                            }}
+                        }}, 1400);
                     }};
 
                     rec.onerror = function(e) {{
+                        if (silenceTimer) clearTimeout(silenceTimer);
                         if (e.error === "no-speech") {{
-                            statusEl.textContent = "Səs eşidilmədi (mikrofonu yoxlayıb yenidən basın).";
+                            statusEl.textContent = "Səs eşidilmədi — mikrofonu yoxlayıb yenidən 'Danış' basın.";
                         }} else if (e.error === "aborted") {{
-                            statusEl.textContent = "Dinləmə dayandırıldı (yenidən basın).";
+                            statusEl.textContent = "Dinləmə dayandırıldı.";
                         }} else {{
-                            statusEl.textContent = "Mikrofon xətası: " + (e.error || "icazə yoxlanmalıdır");
+                            statusEl.textContent = "Mikrofon xətası: " + (e.error || "icazə yoxlayın");
                         }}
                     }};
 
                     rec.onend = function() {{
+                        if (silenceTimer) clearTimeout(silenceTimer);
                         activeRec = null;
                         if (statusEl.textContent.startsWith("Dinləyirəm")) {{
-                            statusEl.textContent = "Hazırdır";
+                            if (finalTranscript.trim()) {{
+                                submitTranscript(finalTranscript.trim());
+                            }} else {{
+                                statusEl.textContent = "Səs eşidilmədi — yenidən 'Danış' basın.";
+                            }}
                         }}
                     }};
 
