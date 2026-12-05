@@ -1613,46 +1613,82 @@ with main_col:
     with tabs[1]:
         st.subheader("🗺️ Ərazi Xəritəsi, Müqayisəli Statistika və Before / After Analiz")
 
+        st.markdown("### 📍 GPS Koordinatlı Su Keyfiyyəti Xəritəsi")
+
+        if st.button("📌 Test üçün Cari GPS Nöqtəsini Xəritəyə Əlavə Et", key="add_test_geo_btn"):
+            test_lat = float(st.session_state.auto_gps_lat) if st.session_state.auto_gps_lat is not None else 40.4093
+            test_lon = float(st.session_state.auto_gps_lon) if st.session_state.auto_gps_lon is not None else 49.8671
+            test_rec = {
+                "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                "sample_name": f"GPS ({test_lat:.4f}, {test_lon:.4f})",
+                "location_name": f"GPS ({test_lat:.4f}, {test_lon:.4f})",
+                "latitude": test_lat,
+                "longitude": test_lon,
+                "source_type": "Bulaq / Çay suyu",
+                "purity": 86.0,
+                "ph": 7.2,
+                "tds": 190,
+                "turbidity_ntu": 0.6,
+                "organic_risk": "Aşağı",
+                "metal_risk": "Təhlükəsiz",
+                "edge_density": 1.2,
+                "laplacian_var": 25.0,
+                "r_mean": 110.0,
+                "g_mean": 135.0,
+                "b_mean": 160.0,
+                "h_mean": 105.0,
+                "s_mean": 75.0,
+                "v_mean": 160.0,
+                "dust_pct": 5.6,
+                "turbidity_pct": 4.9,
+                "minerals_pct": 3.5,
+                "status": t["clean_status"],
+            }
+            st.session_state.scan_history.insert(0, test_rec)
+            st.session_state.last_analysis = test_rec
+            st.session_state.scan_count += 1
+            insert_scan_db(test_rec)
+            st.rerun()
+
         geo_records = [
             r for r in st.session_state.scan_history
             if r.get("latitude") is not None and r.get("longitude") is not None
         ]
-        st.markdown("### 📍 GPS Koordinatlı Su Keyfiyyəti Xəritəsi")
+
         if geo_records:
-            map_df = {
-                "lat": [float(r["latitude"]) for r in geo_records],
-                "lon": [float(r["longitude"]) for r in geo_records],
-                "location": [r.get("location_name", r["sample_name"]) for r in geo_records],
-                "purity": [r["purity"] for r in geo_records],
-                "pollution": [round(100.0 - r["purity"], 1) for r in geo_records],
-                "zone_color": [
-                    "#22c55e" if r["purity"] >= 75.0 else ("#f59e0b" if r["purity"] >= 55.0 else "#ef4444")
-                    for r in geo_records
-                ],
-            }
+            lats = [float(r["latitude"]) for r in geo_records]
+            lons = [float(r["longitude"]) for r in geo_records]
+            locs = [r.get("location_name") or r["sample_name"] for r in geo_records]
+            purs = [float(r["purity"]) for r in geo_records]
+            colors = [
+                "#22c55e" if p >= 75.0 else ("#f59e0b" if p >= 55.0 else "#ef4444")
+                for p in purs
+            ]
+            labels_txt = [f"{loc} ({pur}%)" for loc, pur in zip(locs, purs)]
+
             fig_map = go.Figure(go.Scattermap(
-                lat=map_df["lat"],
-                lon=map_df["lon"],
+                lat=lats,
+                lon=lons,
                 mode="markers+text",
-                marker=dict(size=14, color=map_df["zone_color"]),
-                text=[f"{loc} ({pur}%)" for loc, pur in zip(map_df["location"], map_df["purity"])],
+                marker=dict(size=18, color=colors),
+                text=labels_txt,
                 textposition="top center",
-                hovertemplate="<b>%{text}</b><br>Lat: %{lat:.4f}, Lon: %{lon:.4f}<extra></extra>"
+                hovertemplate="<b>%{text}</b><br>Lat: %{lat:.5f}, Lon: %{lon:.5f}<extra></extra>"
             ))
             fig_map.update_layout(
                 map=dict(
-                    style="open-street-map",
-                    center=dict(lat=map_df["lat"][0], lon=map_df["lon"][0]),
-                    zoom=9
+                    style="carto-positron",
+                    center=dict(lat=float(np.mean(lats)), lon=float(np.mean(lons))),
+                    zoom=10 if len(lats) == 1 else 6
                 ),
-                height=310,
+                height=340,
                 margin=dict(l=10, r=10, t=10, b=10),
                 paper_bgcolor="rgba(0,0,0,0)",
                 font=dict(color="white")
             )
             st.plotly_chart(fig_map, use_container_width=True)
         else:
-            st.info("Xəritədə nöqtələri görmək üçün skan zamanı '📍 GPS koordinatlarını avtomatik yüklə' xanəsini seçin.")
+            st.info("Xəritədə nöqtələri görmək üçün '📍 GPS koordinatlarını avtomatik yüklə' ilə skan edin və ya yuxarıdakı test düyməsinə basın.")
 
         st.markdown("---")
         if st.session_state.scan_history:
