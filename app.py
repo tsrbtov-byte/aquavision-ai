@@ -680,7 +680,6 @@ def clear_scans_db():
 
 
 def round_to_neighborhood(coord_val: float, decimals: int = 2) -> float:
-    # ~1.1 km neighborhood precision at 2 decimals so exact street/house isn't exposed
     return round(float(coord_val), decimals)
 
 
@@ -782,7 +781,6 @@ def sync_auto_gps_from_query_params():
             st.session_state.auto_gps_lat = round_to_neighborhood(raw_lat, 2)
             st.session_state.auto_gps_lon = round_to_neighborhood(raw_lon, 2)
             st.session_state.auto_gps_error = ""
-            st.session_state.use_gps_coords_checkbox = True
         except Exception:
             pass
     elif "gps_err" in qp:
@@ -1320,7 +1318,7 @@ transform = transforms.Compose([
 
 
 # ==========================================
-# 4. MAIN INTERFACE, AUTO-GPS, ACTIVE SCANS, MAP, COMPARE, LAB & QR
+# 4. MAIN INTERFACE, FORCED AUTO-GPS, ACTIVE SCANS, MAP, COMPARE, LAB & QR
 # ==========================================
 main_col, ai_col = st.columns([0.67, 0.33], gap="medium")
 
@@ -1343,73 +1341,10 @@ with main_col:
         loc_c1, loc_c2 = st.columns([0.55, 0.45])
         with loc_c2:
             source_type = st.selectbox(t["source_type_label"], t["source_types"])
-            use_gps_coords = st.checkbox(
-                "📍 Auto-detect neighborhood GPS for public map",
-                value=True,
-                key="use_gps_coords_checkbox"
-            )
+            st.caption("📍 GPS məcburidir — şəkil çəkərkən / yükləyərkən avtomatik soruşulur.")
 
         lat_val = st.session_state.auto_gps_lat
         lon_val = st.session_state.auto_gps_lon
-
-        if use_gps_coords:
-            if lat_val is None or lon_val is None:
-                components.html(
-                    """
-                    <div id="autoGpsBox" style="font-size:13px;color:#38bdf8;font-family:Inter,sans-serif;">
-                      🛰️ Auto-requesting GPS... Tap "Allow" if your browser asks for location.
-                    </div>
-                    <script>
-                    (function() {
-                      const box = document.getElementById("autoGpsBox");
-                      const targetWin = window.parent || window;
-                      const url = new URL(targetWin.location.href);
-                      if (url.searchParams.has("gps_lat") && url.searchParams.has("gps_lon")) {
-                        return;
-                      }
-                      if (!navigator.geolocation) {
-                        box.style.color = "#f87171";
-                        box.textContent = "⚠️ Browser geolocation unavailable. Open in Safari or Chrome.";
-                        return;
-                      }
-                      navigator.geolocation.getCurrentPosition(
-                        function(pos) {
-                          const approxLat = pos.coords.latitude.toFixed(2);
-                          const approxLon = pos.coords.longitude.toFixed(2);
-                          url.searchParams.set("gps_lat", approxLat);
-                          url.searchParams.set("gps_lon", approxLon);
-                          url.searchParams.delete("gps_err");
-                          targetWin.location.replace(url.toString());
-                        },
-                        function(err) {
-                          box.style.color = "#f87171";
-                          box.textContent = "⚠️ Location permission needed (" + err.message + "). Allow in browser & tap Retry.";
-                        },
-                        { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 }
-                      );
-                    })();
-                    </script>
-                    """,
-                    height=42,
-                )
-                if st.button("🔄 Retry GPS Detection", key="retry_gps_init_btn"):
-                    st.rerun()
-            else:
-                gps_bar1, gps_bar2 = st.columns([0.72, 0.28])
-                with gps_bar1:
-                    st.success(f"🛰️ Neighborhood GPS Active (~1 km) — Lat: `{lat_val:.2f}`, Lon: `{lon_val:.2f}`")
-                with gps_bar2:
-                    if st.button("🔄 Refresh GPS", key="refresh_auto_gps_btn"):
-                        st.session_state.auto_gps_lat = None
-                        st.session_state.auto_gps_lon = None
-                        if "gps_lat" in st.query_params:
-                            del st.query_params["gps_lat"]
-                        if "gps_lon" in st.query_params:
-                            del st.query_params["gps_lon"]
-                        st.rerun()
-        else:
-            lat_val = None
-            lon_val = None
 
         with loc_c1:
             if saved_locations:
@@ -1429,6 +1364,50 @@ with main_col:
             )
 
         option = st.radio(t["input_method"], (t["upload_gallery"], t["use_camera"]), horizontal=True)
+
+        if lat_val is None or lon_val is None:
+            components.html(
+                """
+                <div id="forcedGpsStatus" style="padding:8px 12px;border-radius:10px;background:rgba(56,189,248,0.14);color:#7dd3fc;font-size:13px;font-family:Inter,sans-serif;">
+                  🛰️ GPS məkan icazəsi soruşulur... Ekranda "İcazə ver / Allow" seçin.
+                </div>
+                <script>
+                (function() {
+                  const el = document.getElementById("forcedGpsStatus");
+                  const topWin = window.top || window;
+                  const url = new URL(topWin.location.href);
+
+                  if (url.searchParams.get("gps_lat") && url.searchParams.get("gps_lon")) {
+                    return;
+                  }
+                  if (!navigator.geolocation) {
+                    el.style.color = "#fca5a5";
+                    el.textContent = "⚠️ Brauzer GPS dəstəkləmir. Chrome və ya Safari ilə açın.";
+                    return;
+                  }
+
+                  navigator.geolocation.getCurrentPosition(
+                    function(pos) {
+                      const lat = Number(pos.coords.latitude).toFixed(2);
+                      const lon = Number(pos.coords.longitude).toFixed(2);
+                      url.searchParams.set("gps_lat", lat);
+                      url.searchParams.set("gps_lon", lon);
+                      topWin.location.replace(url.toString());
+                    },
+                    function(err) {
+                      el.style.color = "#fca5a5";
+                      el.textContent = "⚠️ Məcburi GPS alınmadı (" + err.message + "). Telefon/brauzer ayarlarından Məkan (Location) icazəsini açın.";
+                    },
+                    { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+                  );
+                })();
+                </script>
+                """,
+                height=48,
+            )
+        else:
+            st.success(f"🛰️ Məcburi GPS Aktivdir (~1 km) — Enlik: `{lat_val:.2f}`, Uzunluq: `{lon_val:.2f}`")
+
         image_file = None
         if option == t["upload_gallery"]:
             image_file = st.file_uploader(t["upload_label"], type=["jpg", "png", "jpeg"])
@@ -1439,33 +1418,31 @@ with main_col:
             img_pil = Image.open(image_file).convert("RGB")
             st.image(img_pil, caption=t["sample_caption"], use_container_width=True)
 
-            if st.button(t["analyze_btn"], use_container_width=True):
-                with st.spinner("Piksel-piksel analiz və ərazi statistikası hesablanır..."):
-                    water_ok, water_conf = is_likely_water_sample(img_pil)
-                    if not water_ok:
-                        st.warning(f"{t['not_water_warning']} ({int(water_conf * 100)}%)")
-                    else:
-                        default_name = getattr(image_file, "name", "camera_sample.jpg")
-                        if location_input.strip():
-                            clean_loc_name = location_input.strip()
-                        elif lat_val is not None and lon_val is not None:
-                            clean_loc_name = f"Area ({lat_val:.2f}, {lon_val:.2f})"
+            if lat_val is None or lon_val is None:
+                st.error("⛔ GPS koordinatı olmadan analiz edilmir! Brauzerdə məkan icazəsinə 'Allow' verin ki, koordinat ekrana düşsün.")
+            else:
+                if st.button(t["analyze_btn"], use_container_width=True):
+                    with st.spinner("Piksel-piksel analiz və ərazi statistikası hesablanır..."):
+                        water_ok, water_conf = is_likely_water_sample(img_pil)
+                        if not water_ok:
+                            st.warning(f"{t['not_water_warning']} ({int(water_conf * 100)}%)")
                         else:
-                            clean_loc_name = default_name
+                            default_name = getattr(image_file, "name", "camera_sample.jpg")
+                            clean_loc_name = location_input.strip() if location_input.strip() else f"Area ({lat_val:.2f}, {lon_val:.2f})"
 
-                        analysis_record = run_full_sample_analysis(
-                            img_pil=img_pil,
-                            sample_title=clean_loc_name,
-                            location_name=clean_loc_name,
-                            source_type=source_type,
-                            lat_val=lat_val,
-                            lon_val=lon_val,
-                            scanner_id=st.session_state.visitor_id,
-                        )
-                        insert_scan_db(analysis_record)
-                        st.session_state.last_analysis = analysis_record
-                        st.session_state.scan_history = load_scans_from_db(limit=500)
-                        st.session_state.scan_count = len(st.session_state.scan_history)
+                            analysis_record = run_full_sample_analysis(
+                                img_pil=img_pil,
+                                sample_title=clean_loc_name,
+                                location_name=clean_loc_name,
+                                source_type=source_type,
+                                lat_val=lat_val,
+                                lon_val=lon_val,
+                                scanner_id=st.session_state.visitor_id,
+                            )
+                            insert_scan_db(analysis_record)
+                            st.session_state.last_analysis = analysis_record
+                            st.session_state.scan_history = load_scans_from_db(limit=500)
+                            st.session_state.scan_count = len(st.session_state.scan_history)
 
         if st.session_state.last_analysis is not None:
             last = st.session_state.last_analysis
@@ -1758,10 +1735,10 @@ with main_col:
 
             def classify_water_band(purity_val: float):
                 if purity_val >= 75.0:
-                    return "#22c55e", "rgba(34, 197, 94, 0.24)", "TƏMİZ"
+                    return "#22c55e", "rgba(34, 197, 94, 0.35)", "TƏMİZ"
                 if purity_val >= 55.0:
-                    return "#facc15", "rgba(250, 204, 21, 0.26)", "ORTA"
-                return "#ef4444", "rgba(239, 68, 68, 0.28)", "ÇİRKLİ"
+                    return "#facc15", "rgba(250, 204, 21, 0.38)", "ORTA"
+                return "#ef4444", "rgba(239, 68, 68, 0.40)", "ÇİRKLİ"
 
             core_colors = [classify_water_band(p)[0] for p in purs]
             outer_wave_colors = [classify_water_band(p)[1] for p in purs]
@@ -1778,43 +1755,29 @@ with main_col:
 
             fig_map = go.Figure()
 
-            fig_map.add_trace(go.Scattermap(
+            fig_map.add_trace(go.Scattermapbox(
                 lat=lats,
                 lon=lons,
                 mode="markers",
                 name="Su Keyfiyyəti Dalğası",
                 marker=dict(
-                    size=[max(28, int(30 + pol * 0.45)) for pol in pols],
+                    size=[max(34, int(36 + pol * 0.5)) for pol in pols],
                     color=outer_wave_colors,
-                    allowoverlap=True
+                    opacity=0.55
                 ),
                 hoverinfo="skip",
                 showlegend=False
             ))
 
-            fig_map.add_trace(go.Scattermap(
-                lat=lats,
-                lon=lons,
-                mode="markers",
-                name="Orta Dalğa",
-                marker=dict(
-                    size=[max(20, int(22 + pol * 0.25)) for pol in pols],
-                    color=outer_wave_colors,
-                    allowoverlap=True
-                ),
-                hoverinfo="skip",
-                showlegend=False
-            ))
-
-            fig_map.add_trace(go.Scattermap(
+            fig_map.add_trace(go.Scattermapbox(
                 lat=lats,
                 lon=lons,
                 mode="markers+text",
                 name="Skan Nöqtələri",
                 marker=dict(
-                    size=14,
+                    size=16,
                     color=core_colors,
-                    allowoverlap=True
+                    opacity=0.95
                 ),
                 text=short_labels,
                 textposition="top center",
@@ -1824,12 +1787,12 @@ with main_col:
             ))
 
             fig_map.update_layout(
-                map=dict(
+                mapbox=dict(
                     style="open-street-map",
                     center=dict(lat=float(np.mean(lats)), lon=float(np.mean(lons))),
                     zoom=10 if len(lats) == 1 else 6
                 ),
-                height=380,
+                height=390,
                 margin=dict(l=10, r=10, t=10, b=10),
                 paper_bgcolor="rgba(0,0,0,0)",
                 font=dict(color="white")
