@@ -1181,7 +1181,7 @@ with main_col:
 
 
 # ==========================================
-# 5. GEMINI CHAT ENGINE (STREAMING + VOICE + HISTORY)
+# 5. GEMINI CHAT ENGINE (JARVIS MODE)
 # ==========================================
 with ai_col:
     st.subheader(t["chat_title"])
@@ -1189,61 +1189,112 @@ with ai_col:
     if st.session_state.scan_history:
         st.caption(t["context_badge"])
 
-    ctrl_c1, ctrl_c2, ctrl_c3 = st.columns(3)
-    with ctrl_c1:
+    if "jarvis_active" not in st.session_state:
+        st.session_state.jarvis_active = False
+    if "pending_jarvis_query" not in st.session_state:
+        st.session_state.pending_jarvis_query = ""
+    if "jarvis_auto_speak_payload" not in st.session_state:
+        st.session_state.jarvis_auto_speak_payload = ""
+
+    jarvis_label = (
+        "🟢 JARVIS Rejimi: AKTİV (Söndür)"
+        if st.session_state.jarvis_active
+        else "⚪ JARVIS Rejimini Aktiv Et"
+    )
+
+    j_col1, j_col2 = st.columns([0.62, 0.38])
+    with j_col1:
+        if st.button(jarvis_label, key="toggle_jarvis_btn"):
+            st.session_state.jarvis_active = not st.session_state.jarvis_active
+            if not st.session_state.jarvis_active:
+                st.session_state.jarvis_auto_speak_payload = ""
+                components.html(
+                    """
+                    <script>
+                    (function() {
+                        const synth = window.parent ? window.parent.speechSynthesis : window.speechSynthesis;
+                        if (synth) synth.cancel();
+                    })();
+                    </script>
+                    """,
+                    height=0,
+                )
+            st.rerun()
+
+    with j_col2:
         if st.button(t["clear_chat_btn"], key="clear_chat_btn"):
             st.session_state.messages = [{"role": "assistant", "content": t["chat_welcome"]}]
+            st.session_state.pending_jarvis_query = ""
+            st.session_state.jarvis_auto_speak_payload = ""
             st.rerun()
-    with ctrl_c2:
-        speak_now = st.button(t["speak_btn_label"], key="speak_last_btn")
-    with ctrl_c3:
-        stop_now = st.button(t["stop_speak_label"], key="stop_speak_btn")
 
-    if speak_now:
-        last_assistant_msgs = [m["content"] for m in st.session_state.messages if m["role"] == "assistant"]
-        if last_assistant_msgs:
-            raw_speech = last_assistant_msgs[-1]
-            clean_speech = (
-                raw_speech.replace("*", "")
-                .replace("#", "")
-                .replace("`", "")
-                .replace("\n", " ")
-                .strip()[:1500]
-            )
-            speech_lang = {"AZ": "tr-TR", "EN": "en-US", "RU": "ru-RU"}.get(lang_choice, "tr-TR")
-            safe_json_text = json.dumps(clean_speech)
-            components.html(
-                f"""
-                <script>
-                (function() {{
-                    const synth = window.parent ? window.parent.speechSynthesis : window.speechSynthesis;
-                    const Utter = window.parent ? window.parent.SpeechSynthesisUtterance : window.SpeechSynthesisUtterance;
-                    if (synth && Utter) {{
-                        synth.cancel();
-                        const utter = new Utter({safe_json_text});
-                        utter.lang = "{speech_lang}";
-                        utter.rate = 1.0;
-                        synth.speak(utter);
-                    }}
-                }})();
-                </script>
-                """,
-                height=0,
-            )
-
-    if stop_now:
+    if st.session_state.jarvis_active:
+        st.info("JARVIS aktivdir: **🎙️ Danış** ilə səslə sual verin, cavab avtomatik səslənəcək.")
+        rec_lang = {"AZ": "az-AZ", "EN": "en-US", "RU": "ru-RU"}.get(lang_choice, "en-US")
         components.html(
-            """
+            f"""
+            <div style="display:flex;gap:8px;align-items:center;margin:4px 0 6px 0;">
+                <button id="jarvisMicBtn" type="button" style="
+                    background:#00aaff;color:#fff;border:none;border-radius:8px;
+                    padding:8px 14px;font-weight:700;cursor:pointer;font-size:13px;">
+                    🎙️ Danış (JARVIS)
+                </button>
+                <span id="jarvisMicStatus" style="color:#b8d8e8;font-size:12px;">Hazırdır</span>
+            </div>
             <script>
-            (function() {
-                const synth = window.parent ? window.parent.speechSynthesis : window.speechSynthesis;
-                if (synth) {
-                    synth.cancel();
-                }
-            })();
+            (function() {{
+                const btn = document.getElementById("jarvisMicBtn");
+                const statusEl = document.getElementById("jarvisMicStatus");
+                const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition
+                    || (window.parent && (window.parent.SpeechRecognition || window.parent.webkitSpeechRecognition));
+
+                if (!SpeechRec) {{
+                    statusEl.textContent = "Brauzer mikrofon tanımır (klaviatura diktəsi işlədir).";
+                    btn.disabled = true;
+                    return;
+                }}
+
+                btn.onclick = function() {{
+                    const rec = new SpeechRec();
+                    rec.lang = "{rec_lang}";
+                    rec.interimResults = false;
+                    rec.maxAlternatives = 1;
+                    statusEl.textContent = "Dinləyirəm...";
+
+                    rec.onresult = function(event) {{
+                        const transcript = event.results[0][0].transcript || "";
+                        statusEl.textContent = "Eşidildi: " + transcript;
+                        const doc = window.parent ? window.parent.document : document;
+                        const inputs = doc.querySelectorAll('textarea[data-testid="stChatInputTextArea"], input[data-testid="stChatInputTextArea"]');
+                        if (inputs.length > 0) {{
+                            const box = inputs[inputs.length - 1];
+                            const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, "value");
+                            if (setter && setter.set) {{
+                                setter.set.call(box, transcript);
+                            }} else {{
+                                box.value = transcript;
+                            }}
+                            box.dispatchEvent(new Event("input", {{ bubbles: true }}));
+                            box.dispatchEvent(new KeyboardEvent("keydown", {{ key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true }}));
+                        }}
+                    }};
+
+                    rec.onerror = function(e) {{
+                        statusEl.textContent = "Mikrofon xətası: " + (e.error || "icazə yoxlanmalıdır");
+                    }};
+
+                    rec.onend = function() {{
+                        if (statusEl.textContent === "Dinləyirəm...") {{
+                            statusEl.textContent = "Hazırdır";
+                        }}
+                    }};
+
+                    rec.start();
+                }};
+            }})();
             </script>
             """,
-            height=0,
+            height=46,
         )
 
     def get_offline_fallback(user_text: str, lang: str) -> str:
@@ -1279,6 +1330,12 @@ with ai_col:
         with st.chat_message("user"):
             st.write(user_input)
 
+        jarvis_style_addendum = (
+            " JARVIS mode is ACTIVE: respond concisely, decisively, and naturally as a smart assistant, without markdown symbols like *, #, or ` so it reads cleanly aloud."
+            if st.session_state.jarvis_active
+            else " Provide clear, well-structured, and thorough answers."
+        )
+
         with st.chat_message("assistant"):
             if GEMINI_API_KEY:
                 client = get_genai_client(GEMINI_API_KEY)
@@ -1312,7 +1369,7 @@ with ai_col:
                                 model=GEMINI_MODEL_NAME,
                                 contents=contents_payload,
                                 config=types.GenerateContentConfig(
-                                    system_instruction=t["sys_instruct"] + " Provide clear, well-structured, and thorough answers.",
+                                    system_instruction=t["sys_instruct"] + jarvis_style_addendum,
                                     temperature=0.5,
                                     max_output_tokens=1500,
                                 )
@@ -1345,6 +1402,36 @@ with ai_col:
                 st.write(ans_text)
 
             st.session_state.messages.append({"role": "assistant", "content": str(ans_text)})
+
+            if st.session_state.jarvis_active and ans_text:
+                clean_speech = (
+                    str(ans_text)
+                    .replace("*", "")
+                    .replace("#", "")
+                    .replace("`", "")
+                    .replace("\n", " ")
+                    .strip()[:1500]
+                )
+                speech_lang = {"AZ": "tr-TR", "EN": "en-US", "RU": "ru-RU"}.get(lang_choice, "tr-TR")
+                safe_json_text = json.dumps(clean_speech)
+                components.html(
+                    f"""
+                    <script>
+                    (function() {{
+                        const synth = window.parent ? window.parent.speechSynthesis : window.speechSynthesis;
+                        const Utter = window.parent ? window.parent.SpeechSynthesisUtterance : window.SpeechSynthesisUtterance;
+                        if (synth && Utter) {{
+                            synth.cancel();
+                            const utter = new Utter({safe_json_text});
+                            utter.lang = "{speech_lang}";
+                            utter.rate = 1.05;
+                            synth.speak(utter);
+                        }}
+                    }})();
+                    </script>
+                    """,
+                    height=0,
+                )
 
     st.markdown("---")
     st.markdown("### 📚 Əsas Su Terminləri")
