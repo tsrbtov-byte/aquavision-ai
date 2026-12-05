@@ -100,7 +100,7 @@ TRANSLATIONS = {
         "clean_status": "Status: TƏMİZ VƏ İÇMƏYƏ YARARLI SU",
         "warning_status": "Status: ÇİRKLƏNMİŞ VƏ YA DƏYİŞMİŞ SU AŞKAR EDİLDİ",
         "chat_title": "🤖 Gemini AI Assistent",
-        "chat_subtitle": "Sürətli Gemini 2.5 Flash & Oflayn Ehtiyat Məntiq",
+        "chat_subtitle": "Sürətli Gemini 3.5 Flash-Lite & Oflayn Ehtiyat Məntiq",
         "chat_welcome": "Salam! Mən AquaVision AI daxilində işləyən Gemini assistentiyəm. Su analizi, tarixçə, mühəndislik, fizika və istənilən sərbəst mövzuda ətraflı kömək edə bilərəm.",
         "chat_placeholder": "Mənə istənilən mövzuda sərbəst sual verin...",
         "clear_chat_btn": "🧹 Söhbəti Təmizlə",
@@ -172,7 +172,7 @@ TRANSLATIONS = {
         "clean_status": "Status: CLEAN & POTABLE WATER",
         "warning_status": "Status: POLLUTED OR ALTERED WATER DETECTED",
         "chat_title": "🤖 Gemini AI Assistant",
-        "chat_subtitle": "Fast Gemini 2.5 Flash & Offline Fallback Logic",
+        "chat_subtitle": "Fast Gemini 3.5 Flash-Lite & Offline Fallback Logic",
         "chat_welcome": "Hello! I am the Gemini assistant inside AquaVision AI. I can help with water analysis, scan history, engineering, physics, and general topics.",
         "chat_placeholder": "Ask me anything freely...",
         "clear_chat_btn": "🧹 Clear Chat",
@@ -244,7 +244,7 @@ TRANSLATIONS = {
         "clean_status": "Статус: ЧИСТАЯ И ПИТЬЕВАЯ ВОДА",
         "warning_status": "Статус: ОБНАРУЖЕНО Загрязнение ИЛИ ИЗМЕНЕНИЕ СОСТАВА",
         "chat_title": "🤖 Gemini AI Ассистент",
-        "chat_subtitle": "Быстрый Gemini 2.5 Flash и Офлайн Резерв",
+        "chat_subtitle": "Быстрый Gemini 3.5 Flash-Lite и Офлайн Резерв",
         "chat_welcome": "Здравствуйте! Я ассистент Gemini внутри AquaVision AI. Помогу с анализом воды, историей сканирований, физикой, инженерией и любыми свободными вопросами.",
         "chat_placeholder": "Задайте любой вопрос...",
         "clear_chat_btn": "🧹 Очистить Чат",
@@ -749,7 +749,7 @@ with ai_col:
                     try:
                         def stream_generator():
                             for chunk in client.models.generate_content_stream(
-                                model="gemini-2.5-flash",
+                                model="gemini-3.5-flash-lite",
                                 contents=contents_payload,
                                 config=types.GenerateContentConfig(
                                     system_instruction=t["sys_instruct"] + " Provide clear, well-structured, and thorough answers.",
@@ -781,16 +781,3 @@ with ai_col:
                         st.write(ans_text)
                         break
             else:
-                ans_text = get_offline_fallback(user_input, lang_choice)
-                st.write(ans_text)
-
-            st.session_state.messages.append({"role": "assistant", "content": str(ans_text)})
-
-    st.markdown("---")
-    st.markdown("### 📚 Əsas Su Terminləri")
-    with st.expander("1. pH Dərəcəsi", expanded=False):
-        st.caption("Suyun turşuluq və ya qələvilik dərəcəsi (6.5 - 8.5).")
-    with st.expander("2. TDS (Minerallaşma)", expanded=False):
-        st.caption("Suda həll olmuş duzlar (< 500 ppm).")
-    with st.expander("3. Bulanıqlıq (NTU)", expanded=False):
-        st.caption("Çöküntü tutqunluğu (< 1.0 NTU).")
