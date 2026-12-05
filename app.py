@@ -154,8 +154,6 @@ TRANSLATIONS = {
         ),
         "chat_placeholder": "Mənə istənilən mövzuda sərbəst sual verin...",
         "clear_chat_btn": "🧹 Söhbəti Təmizlə",
-        "speak_btn_label": "🔊 Son Cavabı Oxu",
-        "stop_speak_label": "⏹️ Səsi Dayandır",
         "sidebar_nav": "📌 Panel və Alətlər",
         "quick_norms": "📊 Standart İçməli Su Normaları",
         "norm_ph": "İdeal pH Səviyyəsi: 6.5 - 8.5",
@@ -246,8 +244,6 @@ TRANSLATIONS = {
         ),
         "chat_placeholder": "Ask me anything freely...",
         "clear_chat_btn": "🧹 Clear Chat",
-        "speak_btn_label": "🔊 Read Last Reply",
-        "stop_speak_label": "⏹️ Stop Audio",
         "sidebar_nav": "📌 Panel & Tools",
         "quick_norms": "📊 Drinking Water Standards",
         "norm_ph": "Ideal pH Range: 6.5 - 8.5",
@@ -338,8 +334,6 @@ TRANSLATIONS = {
         ),
         "chat_placeholder": "Задайте любой вопрос...",
         "clear_chat_btn": "🧹 Очистить Чат",
-        "speak_btn_label": "🔊 Прочитать ответ",
-        "stop_speak_label": "⏹️ Остановить звук",
         "sidebar_nav": "📌 Панель и Инструменты",
         "quick_norms": "📊 Стандарты Питьевой Воды",
         "norm_ph": "Идеальный pH: 6.5 - 8.5",
@@ -1254,12 +1248,20 @@ with ai_col:
                     return;
                 }}
 
+                let activeRec = null;
+
                 btn.onclick = function() {{
+                    if (activeRec) {{
+                        try {{ activeRec.abort(); }} catch (e) {{}}
+                        activeRec = null;
+                    }}
+
                     const rec = new SpeechRec();
+                    activeRec = rec;
                     rec.lang = "{rec_lang}";
                     rec.interimResults = false;
                     rec.maxAlternatives = 1;
-                    statusEl.textContent = "Dinləyirəm...";
+                    statusEl.textContent = "Dinləyirəm... İndi danışın";
 
                     rec.onresult = function(event) {{
                         const transcript = event.results[0][0].transcript || "";
@@ -1280,16 +1282,28 @@ with ai_col:
                     }};
 
                     rec.onerror = function(e) {{
-                        statusEl.textContent = "Mikrofon xətası: " + (e.error || "icazə yoxlanmalıdır");
+                        if (e.error === "no-speech") {{
+                            statusEl.textContent = "Səs eşidilmədi (mikrofonu yoxlayıb yenidən basın).";
+                        }} else if (e.error === "aborted") {{
+                            statusEl.textContent = "Dinləmə dayandırıldı (yenidən basın).";
+                        }} else {{
+                            statusEl.textContent = "Mikrofon xətası: " + (e.error || "icazə yoxlanmalıdır");
+                        }}
                     }};
 
                     rec.onend = function() {{
-                        if (statusEl.textContent === "Dinləyirəm...") {{
+                        activeRec = null;
+                        if (statusEl.textContent.startsWith("Dinləyirəm")) {{
                             statusEl.textContent = "Hazırdır";
                         }}
                     }};
 
-                    rec.start();
+                    try {{
+                        rec.start();
+                    }} catch (err) {{
+                        activeRec = null;
+                        statusEl.textContent = "Mikrofon başladıla bilmədi.";
+                    }}
                 }};
             }})();
             </script>
