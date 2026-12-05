@@ -1252,7 +1252,7 @@ with main_col:
 
 
 # ==========================================
-# 5. GEMINI CHAT ENGINE (JARVIS MODE + VOICE)
+# 5. GEMINI CHAT ENGINE (JARVIS AUDIO + TEXT)
 # ==========================================
 with ai_col:
     st.subheader(t["chat_title"])
@@ -1262,6 +1262,8 @@ with ai_col:
 
     if "jarvis_active" not in st.session_state:
         st.session_state.jarvis_active = False
+    if "last_audio_hash" not in st.session_state:
+        st.session_state.last_audio_hash = None
 
     jarvis_label = (
         "🟢 JARVIS Rejimi: AKTİV (Söndür)"
@@ -1273,157 +1275,25 @@ with ai_col:
     with j_col1:
         if st.button(jarvis_label, key="toggle_jarvis_btn"):
             st.session_state.jarvis_active = not st.session_state.jarvis_active
+            st.session_state.last_audio_hash = None
             st.rerun()
 
     with j_col2:
         if st.button(t["clear_chat_btn"], key="clear_chat_btn"):
             st.session_state.messages = [{"role": "assistant", "content": t["chat_welcome"]}]
+            st.session_state.last_audio_hash = None
             st.rerun()
 
+    audio_bytes_to_process = None
     if st.session_state.jarvis_active:
-        st.info("JARVIS aktivdir: **🎙️ Danış** düyməsinə basın, danışın və susduqda sual göndəriləcək.")
-        rec_lang = {"AZ": "tr-TR", "EN": "en-US", "RU": "ru-RU"}.get(lang_choice, "en-US")
-        components.html(
-            f"""
-            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 6px 0;">
-                <button id="jarvisMicBtn" type="button" style="
-                    background:rgba(56,189,248,0.35);backdrop-filter:blur(16px);
-                    color:#fff;border:1px solid rgba(255,255,255,0.34);border-radius:12px;
-                    padding:7px 12px;font-weight:600;cursor:pointer;font-size:12px;">
-                    🎙️ Danış
-                </button>
-                <button id="jarvisStopBtn" type="button" style="
-                    background:rgba(239,68,68,0.28);backdrop-filter:blur(16px);
-                    color:#fff;border:1px solid rgba(255,255,255,0.28);border-radius:12px;
-                    padding:7px 10px;font-weight:600;cursor:pointer;font-size:12px;">
-                    ⏹️ Dayandır
-                </button>
-                <span id="jarvisMicStatus" style="color:#e2e8f0;font-size:12px;">Hazırdır</span>
-            </div>
-            <script>
-            (function() {{
-                const btn = document.getElementById("jarvisMicBtn");
-                const stopBtn = document.getElementById("jarvisStopBtn");
-                const statusEl = document.getElementById("jarvisMicStatus");
-                const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-
-                if (!SpeechRec) {{
-                    statusEl.textContent = "Mikrofon API bu brauzerdə yoxdur.";
-                    btn.disabled = true;
-                    return;
-                }}
-
-                let activeRec = null;
-                let finalTranscript = "";
-                let silenceTimer = null;
-
-                function submitTranscript(text) {{
-                    const cleaned = (text || "").trim();
-                    if (!cleaned) return;
-                    const doc = window.parent ? window.parent.document : document;
-                    const inputs = doc.querySelectorAll('textarea[data-testid="stChatInputTextArea"], input[data-testid="stChatInputTextArea"]');
-                    if (inputs.length > 0) {{
-                        const box = inputs[inputs.length - 1];
-                        const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, "value");
-                        if (setter && setter.set) {{
-                            setter.set.call(box, cleaned);
-                        }} else {{
-                            box.value = cleaned;
-                        }}
-                        box.dispatchEvent(new Event("input", {{ bubbles: true }}));
-                        box.dispatchEvent(new KeyboardEvent("keydown", {{ key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true }}));
-                    }}
-                }}
-
-                stopBtn.onclick = function() {{
-                    if (silenceTimer) clearTimeout(silenceTimer);
-                    if (activeRec) {{
-                        try {{ activeRec.stop(); }} catch (e) {{}}
-                    }}
-                    statusEl.textContent = "Dayandırıldı";
-                }};
-
-                btn.onclick = function() {{
-                    if (silenceTimer) clearTimeout(silenceTimer);
-                    if (activeRec) {{
-                        try {{ activeRec.abort(); }} catch (e) {{}}
-                        activeRec = null;
-                    }}
-
-                    finalTranscript = "";
-                    const rec = new SpeechRec();
-                    activeRec = rec;
-                    rec.lang = "{rec_lang}";
-                    rec.continuous = true;
-                    rec.interimResults = true;
-                    rec.maxAlternatives = 1;
-                    statusEl.textContent = "Dinləyirəm... danışın";
-
-                    rec.onresult = function(event) {{
-                        let interim = "";
-                        let latestFinal = "";
-                        for (let i = 0; i < event.results.length; i++) {{
-                            const piece = event.results[i][0].transcript || "";
-                            if (event.results[i].isFinal) {{
-                                latestFinal += piece + " ";
-                            }} else {{
-                                interim += piece;
-                            }}
-                        }}
-                        if (latestFinal.trim()) {{
-                            finalTranscript = latestFinal.trim();
-                        }}
-                        const shown = (finalTranscript + " " + interim).trim();
-                        if (shown) {{
-                            statusEl.textContent = "Eşidilir: " + shown;
-                        }}
-
-                        if (silenceTimer) clearTimeout(silenceTimer);
-                        silenceTimer = setTimeout(function() {{
-                            const toSend = (finalTranscript || interim).trim();
-                            if (toSend) {{
-                                statusEl.textContent = "Göndərilir: " + toSend;
-                                try {{ rec.stop(); }} catch (e) {{}}
-                                submitTranscript(toSend);
-                            }}
-                        }}, 1400);
-                    }};
-
-                    rec.onerror = function(e) {{
-                        if (silenceTimer) clearTimeout(silenceTimer);
-                        if (e.error === "no-speech") {{
-                            statusEl.textContent = "Səs eşidilmədi — mikrofonu yoxlayıb yenidən 'Danış' basın.";
-                        }} else if (e.error === "aborted") {{
-                            statusEl.textContent = "Dinləmə dayandırıldı.";
-                        }} else {{
-                            statusEl.textContent = "Mikrofon xətası: " + (e.error || "icazə yoxlayın");
-                        }}
-                    }};
-
-                    rec.onend = function() {{
-                        if (silenceTimer) clearTimeout(silenceTimer);
-                        activeRec = null;
-                        if (statusEl.textContent.startsWith("Dinləyirəm")) {{
-                            if (finalTranscript.trim()) {{
-                                submitTranscript(finalTranscript.trim());
-                            }} else {{
-                                statusEl.textContent = "Səs eşidilmədi — yenidən 'Danış' basın.";
-                            }}
-                        }}
-                    }};
-
-                    try {{
-                        rec.start();
-                    }} catch (err) {{
-                        activeRec = null;
-                        statusEl.textContent = "Mikrofon başladıla bilmədi.";
-                    }}
-                }};
-            }})();
-            </script>
-            """,
-            height=54,
-        )
+        st.info("JARVIS aktivdir: Aşağıdakı mikrofon düyməsinə basıb danışın və bitirdikdə dayandırın — Gemini səsinizi birbaşa anlayıb cavab verəcək.")
+        recorded_audio = st.audio_input("🎙️ JARVIS Səsli Əmr", key="jarvis_native_audio")
+        if recorded_audio is not None:
+            raw_bytes = recorded_audio.getvalue()
+            audio_sig = hash(raw_bytes)
+            if audio_sig != st.session_state.last_audio_hash and len(raw_bytes) > 1000:
+                st.session_state.last_audio_hash = audio_sig
+                audio_bytes_to_process = raw_bytes
 
     def get_offline_fallback(user_text: str, lang: str) -> str:
         text_lower = user_text.lower()
@@ -1453,10 +1323,13 @@ with ai_col:
         with st.chat_message(message["role"]):
             st.write(message["content"])
 
-    if user_input := st.chat_input(t["chat_placeholder"]):
-        st.session_state.messages.append({"role": "user", "content": user_input})
+    user_input = st.chat_input(t["chat_placeholder"])
+
+    if user_input or audio_bytes_to_process is not None:
+        display_user_text = user_input if user_input else "🎙️ [Səsli mesaj göndərildi]"
+        st.session_state.messages.append({"role": "user", "content": display_user_text})
         with st.chat_message("user"):
-            st.write(user_input)
+            st.write(display_user_text)
 
         jarvis_style_addendum = (
             " JARVIS mode is ACTIVE: respond concisely, decisively, and naturally as a smart assistant, without markdown symbols like *, #, or ` so it reads cleanly aloud."
@@ -1479,11 +1352,29 @@ with ai_col:
                         )
                     )
 
-                for msg in recent_messages:
+                for msg in recent_messages[:-1]:
                     contents_payload.append(
                         types.Content(
                             role="model" if msg["role"] == "assistant" else "user",
                             parts=[types.Part.from_text(text=msg["content"])]
+                        )
+                    )
+
+                if audio_bytes_to_process is not None:
+                    contents_payload.append(
+                        types.Content(
+                            role="user",
+                            parts=[
+                                types.Part.from_bytes(data=audio_bytes_to_process, mime_type="audio/wav"),
+                                types.Part.from_text(text="Listen to the user's voice message and answer their question directly.")
+                            ]
+                        )
+                    )
+                else:
+                    contents_payload.append(
+                        types.Content(
+                            role="user",
+                            parts=[types.Part.from_text(text=user_input)]
                         )
                     )
 
@@ -1519,14 +1410,14 @@ with ai_col:
                         if is_overloaded:
                             ans_text = (
                                 "Serverdə müvəqqəti sıxlıq var (503). Bir az sonra yenidən cəhd edin.\n\n"
-                                + get_offline_fallback(user_input, lang_choice)
+                                + get_offline_fallback(display_user_text, lang_choice)
                             )
                         else:
                             ans_text = f"Gemini API xətası: {exc}"
                         st.write(ans_text)
                         break
             else:
-                ans_text = get_offline_fallback(user_input, lang_choice)
+                ans_text = get_offline_fallback(display_user_text, lang_choice)
                 st.write(ans_text)
 
             st.session_state.messages.append({"role": "assistant", "content": str(ans_text)})
@@ -1549,17 +1440,8 @@ with ai_col:
                         if (!('speechSynthesis' in window)) return;
                         window.speechSynthesis.cancel();
                         const utter = new SpeechSynthesisUtterance({safe_json_text});
-                        const voices = window.speechSynthesis.getVoices() || [];
-                        const prefix = "{speech_lang}".split("-")[0].toLowerCase();
-                        const matched = voices.find(v => (v.lang || "").toLowerCase().startsWith(prefix));
-                        if (matched) {{
-                            utter.voice = matched;
-                            utter.lang = matched.lang;
-                        }} else {{
-                            utter.lang = "{speech_lang}";
-                        }}
+                        utter.lang = "{speech_lang}";
                         utter.rate = 1.0;
-                        utter.volume = 1.0;
                         window.speechSynthesis.speak(utter);
                     }})();
                     </script>
