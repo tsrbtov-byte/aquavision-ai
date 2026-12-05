@@ -1427,7 +1427,6 @@ with main_col:
                         if not water_ok:
                             st.warning(f"{t['not_water_warning']} ({int(water_conf * 100)}%)")
                         else:
-                            default_name = getattr(image_file, "name", "camera_sample.jpg")
                             clean_loc_name = location_input.strip() if location_input.strip() else f"Area ({lat_val:.2f}, {lon_val:.2f})"
 
                             analysis_record = run_full_sample_analysis(
@@ -1755,7 +1754,7 @@ with main_col:
 
             fig_map = go.Figure()
 
-            fig_map.add_trace(go.Scattermapbox(
+            fig_map.add_trace(go.Scattermap(
                 lat=lats,
                 lon=lons,
                 mode="markers",
@@ -1769,7 +1768,7 @@ with main_col:
                 showlegend=False
             ))
 
-            fig_map.add_trace(go.Scattermapbox(
+            fig_map.add_trace(go.Scattermap(
                 lat=lats,
                 lon=lons,
                 mode="markers+text",
@@ -1787,7 +1786,7 @@ with main_col:
             ))
 
             fig_map.update_layout(
-                mapbox=dict(
+                map=dict(
                     style="open-street-map",
                     center=dict(lat=float(np.mean(lats)), lon=float(np.mean(lons))),
                     zoom=10 if len(lats) == 1 else 6
