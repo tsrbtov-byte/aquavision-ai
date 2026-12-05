@@ -237,9 +237,9 @@ TRANSLATIONS = {
         "use_camera": "📷 Kameradan Çək",
         "upload_label": "Su nümunəsi şəklini yükləyin",
         "camera_label": "Su nümunəsinin şəklini çəkin",
-        "sample_note_label": "Məkan / Ərazi adı (istəyə bağlı — boş qalsa ərazi koordinatı yazılır)",
+        "sample_note_label": "Məkan / Ərazi adı (istəyə bağlı)",
         "saved_loc_label": "Və ya yaddaşdakı əvvəlki məkanlardan seçin:",
-        "new_loc_option": "➕ Yeni / Avtomatik GPS məkanı",
+        "new_loc_option": "➕ Yeni / GPS məkanı",
         "source_type_label": "Su mənbəyinin kateqoriyası:",
         "source_types": [
             "Bulaq / Çay suyu",
@@ -330,9 +330,9 @@ TRANSLATIONS = {
         "use_camera": "📷 Take a Photo",
         "upload_label": "Upload water sample image",
         "camera_label": "Take water sample photo",
-        "sample_note_label": "Location / Area name (optional — auto-filled from neighborhood GPS if empty)",
+        "sample_note_label": "Location / Area name (optional)",
         "saved_loc_label": "Or choose from previously saved locations:",
-        "new_loc_option": "➕ New / Auto-GPS location",
+        "new_loc_option": "➕ New / GPS location",
         "source_type_label": "Water source category:",
         "source_types": [
             "Spring / River Water",
@@ -423,9 +423,9 @@ TRANSLATIONS = {
         "use_camera": "📷 Сделать Фото",
         "upload_label": "Загрузите изображение образца воды",
         "camera_label": "Сделайте фото образца воды",
-        "sample_note_label": "Название локации (необязательно — заполнится по GPS района)",
+        "sample_note_label": "Название локации (необязательно)",
         "saved_loc_label": "Или выберите из сохраненных ранее локаций:",
-        "new_loc_option": "➕ Новая / Авто-GPS локация",
+        "new_loc_option": "➕ Новая / GPS локация",
         "source_type_label": "Категория источника воды:",
         "source_types": [
             "Родниковая / Речная вода",
@@ -798,6 +798,8 @@ if "auto_gps_lon" not in st.session_state:
     st.session_state.auto_gps_lon = None
 if "auto_gps_error" not in st.session_state:
     st.session_state.auto_gps_error = ""
+if "gps_request_trigger" not in st.session_state:
+    st.session_state.gps_request_trigger = 0
 
 sync_auto_gps_from_query_params()
 
@@ -1318,7 +1320,7 @@ transform = transforms.Compose([
 
 
 # ==========================================
-# 4. MAIN INTERFACE, FORCED AUTO-GPS, ACTIVE SCANS, MAP, COMPARE, LAB & QR
+# 4. MAIN INTERFACE, GPS BUTTON, ACTIVE SCANS, MAP, COMPARE, LAB & QR
 # ==========================================
 main_col, ai_col = st.columns([0.67, 0.33], gap="medium")
 
@@ -1341,7 +1343,10 @@ with main_col:
         loc_c1, loc_c2 = st.columns([0.55, 0.45])
         with loc_c2:
             source_type = st.selectbox(t["source_type_label"], t["source_types"])
-            st.caption("📍 GPS məcburidir — şəkil çəkərkən / yükləyərkən avtomatik soruşulur.")
+            gps_btn_label = "🔄 GPS-i Yenilə" if (st.session_state.auto_gps_lat is not None and st.session_state.auto_gps_lon is not None) else "📍 GPS-i Aktiv Et"
+            if st.button(gps_btn_label, key="activate_gps_btn", use_container_width=True):
+                st.session_state.gps_request_trigger += 1
+                st.session_state.auto_gps_error = ""
 
         lat_val = st.session_state.auto_gps_lat
         lon_val = st.session_state.auto_gps_lon
@@ -1360,53 +1365,53 @@ with main_col:
             location_input = st.text_input(
                 t["sample_note_label"],
                 value=default_loc_text,
-                placeholder="Boş buraxsanız ərazi koordinatı avtomatik ad kimi yazılacaq"
+                placeholder="Məkan adını yazın və ya GPS ilə doldurun"
             )
 
         option = st.radio(t["input_method"], (t["upload_gallery"], t["use_camera"]), horizontal=True)
 
-        if lat_val is None or lon_val is None:
+        if st.session_state.gps_request_trigger > 0 or (lat_val is None or lon_val is None):
             components.html(
-                """
-                <div id="forcedGpsStatus" style="padding:8px 12px;border-radius:10px;background:rgba(56,189,248,0.14);color:#7dd3fc;font-size:13px;font-family:Inter,sans-serif;">
-                  🛰️ GPS məkan icazəsi soruşulur... Ekranda "İcazə ver / Allow" seçin.
+                f"""
+                <div id="gpsBtnStatus_{st.session_state.gps_request_trigger}" style="padding:8px 12px;border-radius:10px;background:rgba(56,189,248,0.14);color:#7dd3fc;font-size:13px;font-family:Inter,sans-serif;">
+                  🛰️ GPS sorğusu göndərildi... Brauzerdə "İcazə ver / Allow" seçin (GPS olmadan da analiz edə bilərsiniz).
                 </div>
                 <script>
-                (function() {
-                  const el = document.getElementById("forcedGpsStatus");
+                (function() {{
+                  const el = document.getElementById("gpsBtnStatus_{st.session_state.gps_request_trigger}");
                   const topWin = window.top || window;
                   const url = new URL(topWin.location.href);
 
-                  if (url.searchParams.get("gps_lat") && url.searchParams.get("gps_lon")) {
+                  if (!navigator.geolocation) {{
+                    el.style.color = "#fcd34d";
+                    el.textContent = "ℹ️ Brauzer GPS dəstəkləmir; GPS-siz də analiz edə bilərsiniz.";
                     return;
-                  }
-                  if (!navigator.geolocation) {
-                    el.style.color = "#fca5a5";
-                    el.textContent = "⚠️ Brauzer GPS dəstəkləmir. Chrome və ya Safari ilə açın.";
-                    return;
-                  }
+                  }}
 
                   navigator.geolocation.getCurrentPosition(
-                    function(pos) {
+                    function(pos) {{
                       const lat = Number(pos.coords.latitude).toFixed(2);
                       const lon = Number(pos.coords.longitude).toFixed(2);
                       url.searchParams.set("gps_lat", lat);
                       url.searchParams.set("gps_lon", lon);
                       topWin.location.replace(url.toString());
-                    },
-                    function(err) {
-                      el.style.color = "#fca5a5";
-                      el.textContent = "⚠️ Məcburi GPS alınmadı (" + err.message + "). Telefon/brauzer ayarlarından Məkan (Location) icazəsini açın.";
-                    },
-                    { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+                    }},
+                    function(err) {{
+                      el.style.color = "#fcd34d";
+                      el.textContent = "ℹ️ GPS alınmadı (" + err.message + "). İstəsəniz GPS olmadan da analizi davam etdirə bilərsiniz.";
+                    }},
+                    {{ enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }}
                   );
-                })();
+                }})();
                 </script>
                 """,
-                height=48,
+                height=46,
             )
+
+        if lat_val is not None and lon_val is not None:
+            st.success(f"🛰️ GPS Aktivdir (~1 km) — Enlik: `{lat_val:.2f}`, Uzunluq: `{lon_val:.2f}`")
         else:
-            st.success(f"🛰️ Məcburi GPS Aktivdir (~1 km) — Enlik: `{lat_val:.2f}`, Uzunluq: `{lon_val:.2f}`")
+            st.caption("ℹ️ GPS aktiv deyil — analizi GPS-siz də başlada və ya yuxarıdakı **GPS-i Aktiv Et** düyməsindən istifadə edə bilərsiniz.")
 
         image_file = None
         if option == t["upload_gallery"]:
@@ -1418,30 +1423,33 @@ with main_col:
             img_pil = Image.open(image_file).convert("RGB")
             st.image(img_pil, caption=t["sample_caption"], use_container_width=True)
 
-            if lat_val is None or lon_val is None:
-                st.error("⛔ GPS koordinatı olmadan analiz edilmir! Brauzerdə məkan icazəsinə 'Allow' verin ki, koordinat ekrana düşsün.")
-            else:
-                if st.button(t["analyze_btn"], use_container_width=True):
-                    with st.spinner("Piksel-piksel analiz və ərazi statistikası hesablanır..."):
-                        water_ok, water_conf = is_likely_water_sample(img_pil)
-                        if not water_ok:
-                            st.warning(f"{t['not_water_warning']} ({int(water_conf * 100)}%)")
+            if st.button(t["analyze_btn"], use_container_width=True):
+                with st.spinner("Piksel-piksel analiz və ərazi statistikası hesablanır..."):
+                    water_ok, water_conf = is_likely_water_sample(img_pil)
+                    if not water_ok:
+                        st.warning(f"{t['not_water_warning']} ({int(water_conf * 100)}%)")
+                    else:
+                        default_name = getattr(image_file, "name", "camera_sample.jpg")
+                        if location_input.strip():
+                            clean_loc_name = location_input.strip()
+                        elif lat_val is not None and lon_val is not None:
+                            clean_loc_name = f"Area ({lat_val:.2f}, {lon_val:.2f})"
                         else:
-                            clean_loc_name = location_input.strip() if location_input.strip() else f"Area ({lat_val:.2f}, {lon_val:.2f})"
+                            clean_loc_name = default_name
 
-                            analysis_record = run_full_sample_analysis(
-                                img_pil=img_pil,
-                                sample_title=clean_loc_name,
-                                location_name=clean_loc_name,
-                                source_type=source_type,
-                                lat_val=lat_val,
-                                lon_val=lon_val,
-                                scanner_id=st.session_state.visitor_id,
-                            )
-                            insert_scan_db(analysis_record)
-                            st.session_state.last_analysis = analysis_record
-                            st.session_state.scan_history = load_scans_from_db(limit=500)
-                            st.session_state.scan_count = len(st.session_state.scan_history)
+                        analysis_record = run_full_sample_analysis(
+                            img_pil=img_pil,
+                            sample_title=clean_loc_name,
+                            location_name=clean_loc_name,
+                            source_type=source_type,
+                            lat_val=lat_val,
+                            lon_val=lon_val,
+                            scanner_id=st.session_state.visitor_id,
+                        )
+                        insert_scan_db(analysis_record)
+                        st.session_state.last_analysis = analysis_record
+                        st.session_state.scan_history = load_scans_from_db(limit=500)
+                        st.session_state.scan_count = len(st.session_state.scan_history)
 
         if st.session_state.last_analysis is not None:
             last = st.session_state.last_analysis
@@ -1815,9 +1823,9 @@ with main_col:
             }
             st.table(public_geo_table)
         else:
-            st.warning(
-                "Hələ ki GPS koordinatı qeydə alınmış heç bir skan yoxdur. "
-                "Skan səhifəsində brauzer məkan icazəsinə **Allow** verin və bir nümunə analiz edin."
+            st.info(
+                "Hələ ki GPS koordinatı qeydə alınmış skan yoxdur. "
+                "GPS ilə nöqtə əlavə etmək üçün Skan səhifəsində **GPS-i Aktiv Et** düyməsinə basın və nümunə analiz edin."
             )
 
         if auto_poll_live:
