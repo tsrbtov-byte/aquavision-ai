@@ -20,6 +20,13 @@ from torchvision.models import efficientnet_b2
 from google import genai
 from google.genai import types
 
+try:
+    import psycopg2
+    from psycopg2.extras import RealDictCursor
+    HAS_PSYCOPG2 = True
+except Exception:
+    HAS_PSYCOPG2 = False
+
 # ==========================================
 # 1. ENVIRONMENT, KEY LOADING & PAGE SETUP
 # ==========================================
@@ -34,21 +41,19 @@ DB_PATH = "aquavision_history.db"
 GEMINI_MODEL_NAME = "gemini-3.5-flash-lite"
 
 
-def get_gemini_api_key() -> str:
+def get_secret_or_env(key_name: str, default_val: str = "") -> str:
     try:
-        if "GEMINI_API_KEY" in st.secrets and str(st.secrets["GEMINI_API_KEY"]).strip():
-            return str(st.secrets["GEMINI_API_KEY"]).strip()
+        if key_name in st.secrets and str(st.secrets[key_name]).strip():
+            return str(st.secrets[key_name]).strip()
     except Exception:
         pass
-
-    env_key = os.getenv("GEMINI_API_KEY", "").strip()
-    if env_key:
-        return env_key
-
-    return ""
+    env_val = os.getenv(key_name, "").strip()
+    return env_val if env_val else default_val
 
 
-GEMINI_API_KEY = get_gemini_api_key()
+GEMINI_API_KEY = get_secret_or_env("GEMINI_API_KEY")
+DATABASE_URL = get_secret_or_env("DATABASE_URL")
+ADMIN_PASSWORD = get_secret_or_env("ADMIN_PASSWORD", "aquavision2026")
 
 st.markdown("""
     <style>
@@ -219,7 +224,7 @@ st.markdown("""
 TRANSLATIONS = {
     "AZ": {
         "title": "🌊 AquaVision AI",
-        "subtitle": "Yüksək Dəqiqlikli Və Molekulyar Spektral Su Analiz Sistemi (Oflayn + Gemini AI)",
+        "subtitle": "Yüksək Dəqiqlikli Və Molekulyar Spektral Su Analiz Sistemi (Ortaq VBİS + Gemini AI)",
         "tab_scanner": "🔍 AI Skaner & Ərazi Statistikası",
         "tab_trends": "🗺️ Xəritə, Trend & Müqayisə",
         "tab_lab": "🔬 Laboratoriya, Batch & Kalibrləmə",
@@ -249,10 +254,10 @@ TRANSLATIONS = {
         "clean_status": "Status: TƏMİZ VƏ İÇMƏYƏ YARARLI SU",
         "warning_status": "Status: ÇİRKLƏNMİŞ VƏ YA DƏYİŞMİŞ SU AŞKAR EDİLDİ",
         "chat_title": "🤖 Gemini AI Assistent",
-        "chat_subtitle": "Sürətli Gemini 3.5 Flash-Lite, Səsli Giriş/TTS & Oflayn Rejim",
+        "chat_subtitle": "Sürətli Gemini 3.5 Flash-Lite, Səsli Giriş/TTS & Ortaq VBİS",
         "chat_welcome": (
             "Salam! Mən AquaVision AI daxilində işləyən Gemini assistentiyəm. "
-            "Su analizi, ərazi statistikası, xəritə, tarixçə və istənilən mövzuda kömək edə bilərəm."
+            "Su analizi, ərazi statistikası, xəritə, ortaq tarixçə və istənilən mövzuda kömək edə bilərəm."
         ),
         "chat_placeholder": "Mənə istənilən mövzuda sərbəst sual verin...",
         "clear_chat_btn": "🧹 Söhbəti Təmizlə",
@@ -261,7 +266,7 @@ TRANSLATIONS = {
         "norm_ph": "İdeal pH Səviyyəsi: 6.5 - 8.5",
         "norm_tds": "Maksimum TDS: < 500 ppm",
         "norm_turb": "Bulanıqlıq: < 1 NTU",
-        "counter_title": "📈 Skan Statistikası",
+        "counter_title": "📈 Ortaq Skan Statistikası",
         "scan_label": "Ümumi Skan Sayı",
         "sample_caption": "Nümunə Şəkli",
         "purify_title": "🛠️ Fövqəladə Su Təmizləmə Üsulları",
@@ -293,15 +298,15 @@ TRANSLATIONS = {
         "pie_pure": "Saf Su Oranı",
         "chart_title": "Optik Tərkib Bölgüsü (%)",
         "spectral_title": "RGB & HSV Spektral Kanal Profili",
-        "history_title": "🕒 Lokal Analiz və Məkan Tarixçəsi (SQLite)",
+        "history_title": "🕒 Ortaq Analiz və Məkan Tarixçəsi (VBİS)",
         "history_search": "Tarixçədə axtar (məkan adı, mənbə və ya status):",
-        "clear_history_btn": "🗑️ Tarixçəni Təmizlə",
+        "clear_history_btn": "🗑️ Tarixçəni Təmizlə (Admin)",
         "download_csv_btn": "⬇️ CSV Hesabat Yüklə",
         "download_txt_btn": "📄 TXT Hesabat Yüklə",
         "download_json_btn": "📦 JSON Hesabat Yüklə",
         "download_pdf_btn": "📑 PDF Akt Yüklə",
         "download_all_csv_btn": "📊 Bütün Tarixçəni CSV Yüklə",
-        "context_badge": "📌 Ərazi statistikası və tarixçə AI assistentə qoşulub",
+        "context_badge": "📌 Ortaq VBİS ərazi statistikası AI assistentə qoşulub",
         "missing_key_msg": "GEMINI_API_KEY təyin edilməyib. Oflayn ehtiyat cavab işlədilir: '{query}' sorğusu yerli rejimdə qəbul edildi.",
         "sys_instruct": (
             "You are a free-ranging, clear, analytical, and helpful AI assistant inside AquaVision AI. "
@@ -312,7 +317,7 @@ TRANSLATIONS = {
     },
     "EN": {
         "title": "🌊 AquaVision AI",
-        "subtitle": "High Precision & Molecular Spectral Water Analysis System (Offline + Gemini AI)",
+        "subtitle": "High Precision & Molecular Spectral Water Analysis System (Shared DB + Gemini AI)",
         "tab_scanner": "🔍 AI Scanner & Regional Stats",
         "tab_trends": "🗺️ Map, Trends & Compare",
         "tab_lab": "🔬 Lab, Batch & Calibration",
@@ -342,10 +347,10 @@ TRANSLATIONS = {
         "clean_status": "Status: CLEAN & POTABLE WATER",
         "warning_status": "Status: POLLUTED OR ALTERED WATER DETECTED",
         "chat_title": "🤖 Gemini AI Assistant",
-        "chat_subtitle": "Fast Gemini 3.5 Flash-Lite, Voice/TTS & Offline Fallback",
+        "chat_subtitle": "Fast Gemini 3.5 Flash-Lite, Voice/TTS & Shared DB",
         "chat_welcome": (
             "Hello! I am the Gemini assistant inside AquaVision AI. "
-            "I can help with water analysis, regional area statistics, map data, scan history, and general topics."
+            "I can help with water analysis, regional area statistics, map data, shared scan history, and general topics."
         ),
         "chat_placeholder": "Ask me anything freely...",
         "clear_chat_btn": "🧹 Clear Chat",
@@ -354,7 +359,7 @@ TRANSLATIONS = {
         "norm_ph": "Ideal pH Range: 6.5 - 8.5",
         "norm_tds": "Maximum TDS: < 500 ppm",
         "norm_turb": "Turbidity: < 1 NTU",
-        "counter_title": "📈 Scan Statistics",
+        "counter_title": "📈 Shared Scan Statistics",
         "scan_label": "Total Scan Count",
         "sample_caption": "Sample Image",
         "purify_title": "🛠️ Emergency Water Purification Methods",
@@ -386,15 +391,15 @@ TRANSLATIONS = {
         "pie_pure": "Pure Water Ratio",
         "chart_title": "Optical Composition Breakdown (%)",
         "spectral_title": "RGB & HSV Spectral Channel Profile",
-        "history_title": "🕒 Local Analysis & Location History (SQLite)",
+        "history_title": "🕒 Shared Analysis & Location History (DBMS)",
         "history_search": "Search history (location name, source, or status):",
-        "clear_history_btn": "🗑️ Clear History",
+        "clear_history_btn": "🗑️ Clear History (Admin)",
         "download_csv_btn": "⬇️ Download CSV Report",
         "download_txt_btn": "📄 Download TXT Report",
         "download_json_btn": "📦 Download JSON Report",
         "download_pdf_btn": "📑 Download PDF Report",
         "download_all_csv_btn": "📊 Export Full History CSV",
-        "context_badge": "📌 Regional stats & history linked to AI assistant",
+        "context_badge": "📌 Shared regional stats & history linked to AI",
         "missing_key_msg": "GEMINI_API_KEY is not set. Using offline fallback for: '{query}'.",
         "sys_instruct": (
             "You are a free-ranging, clear, analytical, and helpful AI assistant inside AquaVision AI. "
@@ -405,7 +410,7 @@ TRANSLATIONS = {
     },
     "RU": {
         "title": "🌊 AquaVision AI",
-        "subtitle": "Высокоточная Система Спектрального Анализа Воды (Офлайн + Gemini AI)",
+        "subtitle": "Высокоточная Система Спектрального Анализа Воды (Общая БД + Gemini AI)",
         "tab_scanner": "🔍 ИИ Сканер и Статистика Района",
         "tab_trends": "🗺️ Карта, Тренды и Сравнение",
         "tab_lab": "🔬 Лаборатория, Batch и Калибровка",
@@ -435,10 +440,10 @@ TRANSLATIONS = {
         "clean_status": "Статус: ЧИСТАЯ И ПИТЬЕВАЯ ВОДА",
         "warning_status": "Статус: ОБНАРУЖЕНО ЗАГРЯЗНЕНИЕ ИЛИ ИЗМЕНЕНИЕ СОСТАВА",
         "chat_title": "🤖 Gemini AI Ассистент",
-        "chat_subtitle": "Быстрый Gemini 3.5 Flash-Lite, Голос/TTS и Офлайн Резерв",
+        "chat_subtitle": "Быстрый Gemini 3.5 Flash-Lite, Голос/TTS и Общая БД",
         "chat_welcome": (
             "Здравствуйте! Я ассистент Gemini внутри AquaVision AI. "
-            "Помогу с анализом воды, статистикой по районам и локациям, картой, историей и любыми вопросами."
+            "Помогу с анализом воды, статистикой по районам и локациям, картой, общей историей и любыми вопросами."
         ),
         "chat_placeholder": "Задайте любой вопрос...",
         "clear_chat_btn": "🧹 Очистить Чат",
@@ -447,7 +452,7 @@ TRANSLATIONS = {
         "norm_ph": "Идеальный pH: 6.5 - 8.5",
         "norm_tds": "Макс. TDS: < 500 ppm",
         "norm_turb": "Мутность: < 1 NTU",
-        "counter_title": "📈 Статистика Сканирований",
+        "counter_title": "📈 Общая Статистика Сканирований",
         "scan_label": "Всего Сканирований",
         "sample_caption": "Изображение Образца",
         "purify_title": "🛠️ Экстренные Методы Очистки Воды",
@@ -479,15 +484,15 @@ TRANSLATIONS = {
         "pie_pure": "Доля Чистой Воды",
         "chart_title": "Оптический Состав (%)",
         "spectral_title": "Спектральный Профиль RGB & HSV",
-        "history_title": "🕒 Локальная История Анализов и Локаций (SQLite)",
+        "history_title": "🕒 Общая История Анализов и Локаций (СУБД)",
         "history_search": "Поиск в истории (локация, источник или статус):",
-        "clear_history_btn": "🗑️ Очистить Историю",
+        "clear_history_btn": "🗑️ Очистить Историю (Админ)",
         "download_csv_btn": "⬇️ Скачать CSV Отчет",
         "download_txt_btn": "📄 Скачать TXT Отчет",
         "download_json_btn": "📦 Скачать JSON Отчет",
         "download_pdf_btn": "📑 Скачать PDF Акт",
         "download_all_csv_btn": "📊 Экспорт всей истории CSV",
-        "context_badge": "📌 Статистика локаций и история подключены к AI",
+        "context_badge": "📌 Общая статистика локаций подключена к AI",
         "missing_key_msg": "GEMINI_API_KEY не задан. Используется офлайн-резерв для запроса: '{query}'.",
         "sys_instruct": (
             "You are a free-ranging, clear, analytical, and helpful AI assistant inside AquaVision AI. "
@@ -500,72 +505,92 @@ TRANSLATIONS = {
 
 
 # ==========================================
-# 2. LOCAL SQLITE STORAGE & LOCATION ENGINE
+# 2. SHARED CLOUD (POSTGRESQL) + LOCAL SQLITE DB
 # ==========================================
-def init_sqlite_db():
-    conn = sqlite3.connect(DB_PATH)
-    cur = conn.cursor()
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS scan_records (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            scan_time TEXT NOT NULL,
-            sample_name TEXT NOT NULL,
-            location_name TEXT DEFAULT '',
-            latitude REAL DEFAULT NULL,
-            longitude REAL DEFAULT NULL,
-            source_type TEXT DEFAULT 'General',
-            purity REAL NOT NULL,
-            ph REAL NOT NULL,
-            tds INTEGER NOT NULL,
-            turbidity_ntu REAL NOT NULL,
-            organic_risk TEXT NOT NULL,
-            metal_risk TEXT NOT NULL,
-            edge_density REAL NOT NULL,
-            laplacian_var REAL NOT NULL,
-            r_mean REAL DEFAULT 0,
-            g_mean REAL DEFAULT 0,
-            b_mean REAL DEFAULT 0,
-            h_mean REAL DEFAULT 0,
-            s_mean REAL DEFAULT 0,
-            v_mean REAL DEFAULT 0,
-            status TEXT NOT NULL
-        )
-    """)
-    cur.execute("PRAGMA table_info(scan_records)")
-    existing_cols = {row[1] for row in cur.fetchall()}
-    migrations = {
-        "location_name": "TEXT DEFAULT ''",
-        "latitude": "REAL DEFAULT NULL",
-        "longitude": "REAL DEFAULT NULL",
-        "source_type": "TEXT DEFAULT 'General'",
-        "h_mean": "REAL DEFAULT 0",
-        "s_mean": "REAL DEFAULT 0",
-        "v_mean": "REAL DEFAULT 0",
-    }
-    for col_name, col_def in migrations.items():
-        if col_name not in existing_cols:
-            cur.execute(f"ALTER TABLE scan_records ADD COLUMN {col_name} {col_def}")
+def get_db_connection():
+    if DATABASE_URL and HAS_PSYCOPG2:
+        try:
+            conn = psycopg2.connect(DATABASE_URL, sslmode="require", connect_timeout=8)
+            return conn, "postgres"
+        except Exception:
+            pass
+    return sqlite3.connect(DB_PATH), "sqlite"
 
-    cur.execute("""
-        UPDATE scan_records
-        SET location_name = sample_name
-        WHERE (location_name IS NULL OR TRIM(location_name) = '')
-          AND sample_name IS NOT NULL AND TRIM(sample_name) != ''
-    """)
+
+def init_shared_db():
+    conn, db_type = get_db_connection()
+    cur = conn.cursor()
+    if db_type == "postgres":
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS scan_records (
+                id SERIAL PRIMARY KEY,
+                scan_time TEXT NOT NULL,
+                sample_name TEXT NOT NULL,
+                location_name TEXT DEFAULT '',
+                latitude DOUBLE PRECISION DEFAULT NULL,
+                longitude DOUBLE PRECISION DEFAULT NULL,
+                source_type TEXT DEFAULT 'General',
+                purity DOUBLE PRECISION NOT NULL,
+                ph DOUBLE PRECISION NOT NULL,
+                tds INTEGER NOT NULL,
+                turbidity_ntu DOUBLE PRECISION NOT NULL,
+                organic_risk TEXT NOT NULL,
+                metal_risk TEXT NOT NULL,
+                edge_density DOUBLE PRECISION NOT NULL,
+                laplacian_var DOUBLE PRECISION NOT NULL,
+                r_mean DOUBLE PRECISION DEFAULT 0,
+                g_mean DOUBLE PRECISION DEFAULT 0,
+                b_mean DOUBLE PRECISION DEFAULT 0,
+                h_mean DOUBLE PRECISION DEFAULT 0,
+                s_mean DOUBLE PRECISION DEFAULT 0,
+                v_mean DOUBLE PRECISION DEFAULT 0,
+                status TEXT NOT NULL
+            )
+        """)
+    else:
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS scan_records (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                scan_time TEXT NOT NULL,
+                sample_name TEXT NOT NULL,
+                location_name TEXT DEFAULT '',
+                latitude REAL DEFAULT NULL,
+                longitude REAL DEFAULT NULL,
+                source_type TEXT DEFAULT 'General',
+                purity REAL NOT NULL,
+                ph REAL NOT NULL,
+                tds INTEGER NOT NULL,
+                turbidity_ntu REAL NOT NULL,
+                organic_risk TEXT NOT NULL,
+                metal_risk TEXT NOT NULL,
+                edge_density REAL NOT NULL,
+                laplacian_var REAL NOT NULL,
+                r_mean REAL DEFAULT 0,
+                g_mean REAL DEFAULT 0,
+                b_mean REAL DEFAULT 0,
+                h_mean REAL DEFAULT 0,
+                s_mean REAL DEFAULT 0,
+                v_mean REAL DEFAULT 0,
+                status TEXT NOT NULL
+            )
+        """)
     conn.commit()
     conn.close()
+    return db_type
 
 
 def insert_scan_db(record: dict):
-    conn = sqlite3.connect(DB_PATH)
+    conn, db_type = get_db_connection()
     cur = conn.cursor()
-    cur.execute("""
+    ph_token = "%s" if db_type == "postgres" else "?"
+    placeholders = ", ".join([ph_token] * 21)
+    cur.execute(f"""
         INSERT INTO scan_records (
             scan_time, sample_name, location_name, latitude, longitude, source_type,
             purity, ph, tds, turbidity_ntu, organic_risk, metal_risk,
             edge_density, laplacian_var, r_mean, g_mean, b_mean,
             h_mean, s_mean, v_mean, status
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES ({placeholders})
     """, (
         record["time"],
         record["sample_name"],
@@ -593,52 +618,54 @@ def insert_scan_db(record: dict):
     conn.close()
 
 
-def load_scans_from_db(limit: int = 300) -> list[dict]:
-    if not os.path.exists(DB_PATH):
-        return []
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    cur = conn.cursor()
-    cur.execute("SELECT * FROM scan_records ORDER BY id DESC LIMIT ?", (limit,))
+def load_scans_from_db(limit: int = 500) -> list[dict]:
+    conn, db_type = get_db_connection()
+    if db_type == "postgres":
+        cur = conn.cursor(cursor_factory=RealDictCursor)
+        cur.execute("SELECT * FROM scan_records ORDER BY id DESC LIMIT %s", (limit,))
+    else:
+        conn.row_factory = sqlite3.Row
+        cur = conn.cursor()
+        cur.execute("SELECT * FROM scan_records ORDER BY id DESC LIMIT ?", (limit,))
     rows = cur.fetchall()
     conn.close()
+
     records = []
     for r in rows:
-        keys = set(r.keys())
-        loc_val = (r["location_name"] if "location_name" in keys else "") or r["sample_name"]
+        r_dict = dict(r)
+        loc_val = r_dict.get("location_name") or r_dict["sample_name"]
         records.append({
-            "time": r["scan_time"],
-            "sample_name": r["sample_name"],
+            "time": r_dict["scan_time"],
+            "sample_name": r_dict["sample_name"],
             "location_name": loc_val,
-            "latitude": r["latitude"] if "latitude" in keys else None,
-            "longitude": r["longitude"] if "longitude" in keys else None,
-            "source_type": r["source_type"] if "source_type" in keys else "General",
-            "purity": r["purity"],
-            "ph": r["ph"],
-            "tds": r["tds"],
-            "turbidity_ntu": r["turbidity_ntu"],
-            "organic_risk": r["organic_risk"],
-            "metal_risk": r["metal_risk"],
-            "edge_density": r["edge_density"],
-            "laplacian_var": r["laplacian_var"],
-            "r_mean": r["r_mean"],
-            "g_mean": r["g_mean"],
-            "b_mean": r["b_mean"],
-            "h_mean": r["h_mean"] if "h_mean" in keys else 0.0,
-            "s_mean": r["s_mean"] if "s_mean" in keys else 0.0,
-            "v_mean": r["v_mean"] if "v_mean" in keys else 0.0,
-            "status": r["status"],
+            "latitude": r_dict.get("latitude"),
+            "longitude": r_dict.get("longitude"),
+            "source_type": r_dict.get("source_type") or "General",
+            "purity": float(r_dict["purity"]),
+            "ph": float(r_dict["ph"]),
+            "tds": int(r_dict["tds"]),
+            "turbidity_ntu": float(r_dict["turbidity_ntu"]),
+            "organic_risk": r_dict["organic_risk"],
+            "metal_risk": r_dict["metal_risk"],
+            "edge_density": float(r_dict["edge_density"]),
+            "laplacian_var": float(r_dict["laplacian_var"]),
+            "r_mean": float(r_dict.get("r_mean") or 0.0),
+            "g_mean": float(r_dict.get("g_mean") or 0.0),
+            "b_mean": float(r_dict.get("b_mean") or 0.0),
+            "h_mean": float(r_dict.get("h_mean") or 0.0),
+            "s_mean": float(r_dict.get("s_mean") or 0.0),
+            "v_mean": float(r_dict.get("v_mean") or 0.0),
+            "status": r_dict["status"],
         })
     return records
 
 
 def clear_scans_db():
-    if os.path.exists(DB_PATH):
-        conn = sqlite3.connect(DB_PATH)
-        cur = conn.cursor()
-        cur.execute("DELETE FROM scan_records")
-        conn.commit()
-        conn.close()
+    conn, _ = get_db_connection()
+    cur = conn.cursor()
+    cur.execute("DELETE FROM scan_records")
+    conn.commit()
+    conn.close()
 
 
 def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -745,7 +772,7 @@ def sync_auto_gps_from_query_params():
         st.session_state.use_gps_coords_checkbox = True
 
 
-init_sqlite_db()
+ACTIVE_DB_TYPE = init_shared_db()
 
 if "auto_gps_lat" not in st.session_state:
     st.session_state.auto_gps_lat = None
@@ -764,13 +791,10 @@ if "current_lang" not in st.session_state or st.session_state.current_lang != la
     st.session_state.current_lang = lang_choice
     st.session_state.messages = [{"role": "assistant", "content": t["chat_welcome"]}]
 
-if "scan_history" not in st.session_state:
-    st.session_state.scan_history = load_scans_from_db(limit=300)
+st.session_state.scan_history = load_scans_from_db(limit=500)
+st.session_state.scan_count = len(st.session_state.scan_history)
 
-if "scan_count" not in st.session_state:
-    st.session_state.scan_count = len(st.session_state.scan_history)
-
-if "last_analysis" not in st.session_state:
+if "last_analysis" not in st.session_state or st.session_state.last_analysis is None:
     st.session_state.last_analysis = st.session_state.scan_history[0] if st.session_state.scan_history else None
 
 if "ph_offset" not in st.session_state:
@@ -787,6 +811,7 @@ if "tts_enabled" not in st.session_state:
 
 st.sidebar.markdown("---")
 st.sidebar.subheader(t["sidebar_nav"])
+st.sidebar.caption(f"VBİS: {'Supabase Bulud (Ortaq)' if ACTIVE_DB_TYPE == 'postgres' else 'Lokal SQLite'}")
 st.sidebar.caption(f"API Key: {'Aktiv' if GEMINI_API_KEY else 'Tapılmadı (Oflayn)'}")
 st.sidebar.caption(f"Model: {GEMINI_MODEL_NAME}")
 st.sidebar.markdown(f"### {t['quick_norms']}")
@@ -1187,7 +1212,7 @@ def render_tts_player(text_to_read: str):
     )
 
 
-def format_history_context(history: list[dict], limit: int = 25) -> str:
+def format_history_context(history: list[dict], limit: int = 35) -> str:
     if not history:
         return ""
     lines = ["Stored Water Scan History & Locations (most recent first):"]
@@ -1376,7 +1401,6 @@ with main_col:
                     if not water_ok:
                         st.warning(f"{t['not_water_warning']} ({int(water_conf * 100)}%)")
                     else:
-                        st.session_state.scan_count += 1
                         default_name = getattr(image_file, "name", "camera_sample.jpg")
                         if location_input.strip():
                             clean_loc_name = location_input.strip()
@@ -1393,9 +1417,10 @@ with main_col:
                             lat_val=lat_val,
                             lon_val=lon_val,
                         )
-                        st.session_state.last_analysis = analysis_record
-                        st.session_state.scan_history.insert(0, analysis_record)
                         insert_scan_db(analysis_record)
+                        st.session_state.last_analysis = analysis_record
+                        st.session_state.scan_history = load_scans_from_db(limit=500)
+                        st.session_state.scan_count = len(st.session_state.scan_history)
 
         if st.session_state.last_analysis is not None:
             last = st.session_state.last_analysis
@@ -1570,7 +1595,14 @@ with main_col:
 
         if st.session_state.scan_history:
             st.markdown("---")
-            st.subheader(t["history_title"])
+            h_top1, h_top2 = st.columns([0.75, 0.25])
+            with h_top1:
+                st.subheader(t["history_title"])
+            with h_top2:
+                if st.button("🔄 Yenilə", key="refresh_shared_history_btn"):
+                    st.session_state.scan_history = load_scans_from_db(limit=500)
+                    st.rerun()
+
             search_q = st.text_input(t["history_search"], key="history_search_box").strip().lower()
             filtered_history = [
                 r for r in st.session_state.scan_history
@@ -1579,7 +1611,7 @@ with main_col:
                 or search_q in r["sample_name"].lower()
                 or search_q in r.get("source_type", "").lower()
                 or search_q in r["status"].lower()
-            ][:20]
+            ][:30]
 
             if filtered_history:
                 history_rows = {
@@ -1593,62 +1625,29 @@ with main_col:
                 }
                 st.table(history_rows)
 
-            act_c1, act_c2 = st.columns(2)
-            with act_c1:
-                st.download_button(
-                    label=t["download_all_csv_btn"],
-                    data=build_full_history_csv(st.session_state.scan_history),
-                    file_name="aquavision_full_history.csv",
-                    mime="text/csv",
-                    use_container_width=True
-                )
-            with act_c2:
+            st.download_button(
+                label=t["download_all_csv_btn"],
+                data=build_full_history_csv(st.session_state.scan_history),
+                file_name="aquavision_full_history.csv",
+                mime="text/csv",
+                use_container_width=True
+            )
+
+            with st.expander("🔐 Admin: Ortaq Tarixçəni İdarə Et", expanded=False):
+                admin_pwd_input = st.text_input("Admin şifrəsi:", type="password", key="admin_clear_pwd")
                 if st.button(t["clear_history_btn"], use_container_width=True):
-                    st.session_state.scan_history = []
-                    st.session_state.last_analysis = None
-                    st.session_state.scan_count = 0
-                    clear_scans_db()
-                    st.rerun()
+                    if admin_pwd_input == ADMIN_PASSWORD:
+                        clear_scans_db()
+                        st.session_state.scan_history = []
+                        st.session_state.last_analysis = None
+                        st.session_state.scan_count = 0
+                        st.rerun()
+                    else:
+                        st.error("Admin şifrəsi yanlışdır.")
 
     with tabs[1]:
         st.subheader("🗺️ Ərazi Xəritəsi, Müqayisəli Statistika və Before / After Analiz")
-
         st.markdown("### 📍 GPS Koordinatlı Su Keyfiyyəti Xəritəsi")
-
-        if st.button("📌 Test üçün Cari GPS Nöqtəsini Xəritəyə Əlavə Et", key="add_test_geo_btn"):
-            test_lat = float(st.session_state.auto_gps_lat) if st.session_state.auto_gps_lat is not None else 40.4093
-            test_lon = float(st.session_state.auto_gps_lon) if st.session_state.auto_gps_lon is not None else 49.8671
-            test_rec = {
-                "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                "sample_name": f"GPS ({test_lat:.4f}, {test_lon:.4f})",
-                "location_name": f"GPS ({test_lat:.4f}, {test_lon:.4f})",
-                "latitude": test_lat,
-                "longitude": test_lon,
-                "source_type": "Bulaq / Çay suyu",
-                "purity": 86.0,
-                "ph": 7.2,
-                "tds": 190,
-                "turbidity_ntu": 0.6,
-                "organic_risk": "Aşağı",
-                "metal_risk": "Təhlükəsiz",
-                "edge_density": 1.2,
-                "laplacian_var": 25.0,
-                "r_mean": 110.0,
-                "g_mean": 135.0,
-                "b_mean": 160.0,
-                "h_mean": 105.0,
-                "s_mean": 75.0,
-                "v_mean": 160.0,
-                "dust_pct": 5.6,
-                "turbidity_pct": 4.9,
-                "minerals_pct": 3.5,
-                "status": t["clean_status"],
-            }
-            st.session_state.scan_history.insert(0, test_rec)
-            st.session_state.last_analysis = test_rec
-            st.session_state.scan_count += 1
-            insert_scan_db(test_rec)
-            st.rerun()
 
         geo_records = [
             r for r in st.session_state.scan_history
@@ -1688,7 +1687,7 @@ with main_col:
             )
             st.plotly_chart(fig_map, use_container_width=True)
         else:
-            st.info("Xəritədə nöqtələri görmək üçün '📍 GPS koordinatlarını avtomatik yüklə' ilə skan edin və ya yuxarıdakı test düyməsinə basın.")
+            st.info("Xəritədə nöqtələri görmək üçün '📍 GPS koordinatlarını avtomatik yüklə' xanəsi aktiv ikən skan edin.")
 
         st.markdown("---")
         if st.session_state.scan_history:
@@ -1813,13 +1812,13 @@ with main_col:
                 else:
                     b_loc = bf.name
                 rec = run_full_sample_analysis(b_img, bf.name, b_loc, source_type, lat_val, lon_val)
-                st.session_state.scan_history.insert(0, rec)
                 insert_scan_db(rec)
-                st.session_state.scan_count += 1
                 st.session_state.last_analysis = rec
                 batch_rows.append(rec)
 
-            st.success(f"{len(batch_rows)} nümunə analiz edildi və yaddaşa yazıldı.")
+            st.session_state.scan_history = load_scans_from_db(limit=500)
+            st.session_state.scan_count = len(st.session_state.scan_history)
+            st.success(f"{len(batch_rows)} nümunə analiz edildi və ortaq VBİS-ə yazıldı.")
             st.table({
                 "Fayl": [r["sample_name"] for r in batch_rows],
                 "Məkan": [r["location_name"] for r in batch_rows],
@@ -2025,7 +2024,7 @@ with ai_col:
                 recent_messages = st.session_state.messages[-8:]
                 contents_payload = []
 
-                history_context_str = format_history_context(st.session_state.scan_history, limit=25)
+                history_context_str = format_history_context(st.session_state.scan_history, limit=35)
                 if history_context_str:
                     contents_payload.append(
                         types.Content(
