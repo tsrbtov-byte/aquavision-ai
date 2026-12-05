@@ -852,7 +852,7 @@ def format_history_context(history: list[dict], limit: int = 15) -> str:
     return "\n".join(lines)
 
 
-def detect_audio_mime(filename: str) -> str:
+def detect_audio_mime(filename: str, fallback_mime: str = "audio/wav") -> str:
     lower = (filename or "").lower()
     if lower.endswith(".wav"):
         return "audio/wav"
@@ -862,7 +862,9 @@ def detect_audio_mime(filename: str) -> str:
         return "audio/mp4"
     if lower.endswith(".ogg"):
         return "audio/ogg"
-    return "audio/webm"
+    if lower.endswith(".webm"):
+        return "audio/webm"
+    return fallback_mime
 
 
 @st.cache_resource
@@ -1298,7 +1300,7 @@ with main_col:
 
 
 # ==========================================
-# 5. GEMINI CHAT ENGINE (LIVE MIC + AUDIO UPLOAD)
+# 5. GEMINI CHAT ENGINE (AUTO VOICE SEND)
 # ==========================================
 with ai_col:
     st.subheader(t["chat_title"])
@@ -1308,8 +1310,8 @@ with ai_col:
 
     if "jarvis_active" not in st.session_state:
         st.session_state.jarvis_active = False
-    if "last_uploaded_audio_id" not in st.session_state:
-        st.session_state.last_uploaded_audio_id = None
+    if "last_processed_audio_sig" not in st.session_state:
+        st.session_state.last_processed_audio_sig = None
 
     jarvis_label = (
         "🟢 JARVIS Rejimi: AKTİV (Söndür)"
@@ -1326,130 +1328,41 @@ with ai_col:
     with j_col2:
         if st.button(t["clear_chat_btn"], key="clear_chat_btn"):
             st.session_state.messages = [{"role": "assistant", "content": t["chat_welcome"]}]
-            st.session_state.last_uploaded_audio_id = None
+            st.session_state.last_processed_audio_sig = None
             st.rerun()
 
     audio_payload = None
     if st.session_state.jarvis_active:
-        st.info("JARVIS aktivdir: **🎙️ Yazmağa Başla** basın və danışarkən canlı səs çubuğunu yoxlayın.")
-        components.html(
-            """
-            <div style="display:flex;gap:8px;align-items:center;margin:6px 0;">
-              <button id="recStartBtn" type="button" style="padding:8px 13px;border-radius:12px;border:1px solid rgba(255,255,255,0.35);background:rgba(14,165,233,0.45);color:#fff;font-weight:600;cursor:pointer;">🎙️ Yazmağa Başla</button>
-              <button id="recStopBtn" type="button" disabled style="padding:8px 13px;border-radius:12px;border:1px solid rgba(255,255,255,0.28);background:rgba(239,68,68,0.42);color:#fff;font-weight:600;cursor:pointer;">⏹️ Saxla</button>
-              <span id="recState" style="font-size:12px;color:#e2e8f0;">Hazırdır</span>
-            </div>
-            <div style="width:100%;height:8px;background:rgba(255,255,255,0.14);border-radius:99px;overflow:hidden;margin:6px 0;">
-              <div id="vuBar" style="width:0%;height:100%;background:linear-gradient(90deg,#38bdf8,#22c55e);transition:width 0.08s;"></div>
-            </div>
-            <div id="micDeviceLabel" style="font-size:11px;color:#cbd5e1;margin-bottom:4px;"></div>
-            <audio id="recPreview" controls style="width:100%;margin-top:4px;display:none;"></audio>
-
-            <script>
-            (function() {
-              const startBtn = document.getElementById("recStartBtn");
-              const stopBtn = document.getElementById("recStopBtn");
-              const stateEl = document.getElementById("recState");
-              const vuBar = document.getElementById("vuBar");
-              const devLabel = document.getElementById("micDeviceLabel");
-              const audioEl = document.getElementById("recPreview");
-              let mediaRecorder = null;
-              let chunks = [];
-              let audioCtx = null;
-              let rafId = null;
-
-              function pickMimeType() {
-                if (typeof MediaRecorder === "undefined" || !MediaRecorder.isTypeSupported) return "";
-                const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"];
-                for (const mime of candidates) {
-                  if (MediaRecorder.isTypeSupported(mime)) return mime;
-                }
-                return "";
-              }
-
-              startBtn.onclick = async function() {
-                try {
-                  const stream = await navigator.mediaDevices.getUserMedia({
-                    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
-                  });
-                  const track = stream.getAudioTracks()[0];
-                  devLabel.textContent = "Aktiv mikrofon: " + (track && track.label ? track.label : "Standart cihaz");
-
-                  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                  const source = audioCtx.createMediaStreamSource(stream);
-                  const analyser = audioCtx.createAnalyser();
-                  analyser.fftSize = 256;
-                  source.connect(analyser);
-                  const dataArray = new Uint8Array(analyser.frequencyBinCount);
-
-                  function updateMeter() {
-                    analyser.getByteFrequencyData(dataArray);
-                    let sum = 0;
-                    for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
-                    const avg = sum / dataArray.length;
-                    const pct = Math.min(100, Math.round((avg / 90) * 100));
-                    vuBar.style.width = pct + "%";
-                    rafId = requestAnimationFrame(updateMeter);
-                  }
-                  updateMeter();
-
-                  const mimeType = pickMimeType();
-                  chunks = [];
-                  mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
-                  mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
-                  mediaRecorder.onstop = () => {
-                    if (rafId) cancelAnimationFrame(rafId);
-                    vuBar.style.width = "0%";
-                    if (audioCtx) { audioCtx.close(); audioCtx = null; }
-                    const finalType = mimeType || (chunks[0] && chunks[0].type) || "audio/webm";
-                    const blob = new Blob(chunks, { type: finalType });
-                    stream.getTracks().forEach(t => t.stop());
-                    if (blob.size === 0) {
-                      stateEl.textContent = "Boş səs faylı yarandı.";
-                      return;
+        st.info("JARVIS aktivdir: Mikrofon ikonuna basıb danışın — saxladığınız an səs avtomatik Gemini-yə göndəriləcək.")
+        if hasattr(st, "audio_input"):
+            live_audio = st.audio_input("🎙️ Səsli sualınızı yazın (avtomatik göndərilir)", key="jarvis_live_audio")
+            if live_audio is not None:
+                raw_bytes = live_audio.getvalue()
+                if len(raw_bytes) > 0:
+                    audio_sig = f"live:{len(raw_bytes)}:{hash(raw_bytes[:256])}"
+                    if audio_sig != st.session_state.last_processed_audio_sig:
+                        st.session_state.last_processed_audio_sig = audio_sig
+                        audio_payload = {
+                            "bytes": raw_bytes,
+                            "mime": getattr(live_audio, "type", None) or "audio/wav",
+                            "label": "🎙️ Səsli mesaj"
+                        }
+        else:
+            uploaded_voice = st.file_uploader(
+                "🎙️ Səs faylı seçin (WAV, MP3, M4A, OGG, WEBM)",
+                type=["wav", "mp3", "m4a", "mp4", "ogg", "webm"],
+                key="jarvis_voice_uploader"
+            )
+            if uploaded_voice is not None:
+                raw_bytes = uploaded_voice.getvalue()
+                audio_sig = f"file:{uploaded_voice.name}:{len(raw_bytes)}"
+                if audio_sig != st.session_state.last_processed_audio_sig:
+                    st.session_state.last_processed_audio_sig = audio_sig
+                    audio_payload = {
+                        "bytes": raw_bytes,
+                        "mime": detect_audio_mime(uploaded_voice.name),
+                        "label": f"🎙️ {uploaded_voice.name}"
                     }
-                    audioEl.src = URL.createObjectURL(blob);
-                    audioEl.style.display = "block";
-                    stateEl.textContent = "Səs yazıldı (" + Math.round(blob.size / 1024) + " KB)";
-                  };
-
-                  mediaRecorder.start(250);
-                  startBtn.disabled = true;
-                  stopBtn.disabled = false;
-                  stateEl.textContent = "Səs yazılır...";
-                } catch (err) {
-                  stateEl.textContent = "Xəta (" + (err.name || "Error") + "): " + (err.message || "mikrofon açılmadı");
-                }
-              };
-
-              stopBtn.onclick = function() {
-                if (mediaRecorder && mediaRecorder.state !== "inactive") {
-                  mediaRecorder.stop();
-                }
-                startBtn.disabled = false;
-                stopBtn.disabled = true;
-              };
-            })();
-            </script>
-            """,
-            height=145,
-        )
-
-        uploaded_voice = st.file_uploader(
-            "🎙️ Və ya hazır səs faylı yükləyin (WAV, MP3, M4A, OGG, WEBM)",
-            type=["wav", "mp3", "m4a", "mp4", "ogg", "webm"],
-            key="jarvis_voice_uploader"
-        )
-        if uploaded_voice is not None:
-            st.audio(uploaded_voice)
-            file_sig = f"{uploaded_voice.name}:{uploaded_voice.size}"
-            if file_sig != st.session_state.last_uploaded_audio_id:
-                st.session_state.last_uploaded_audio_id = file_sig
-                audio_payload = {
-                    "bytes": uploaded_voice.getvalue(),
-                    "mime": detect_audio_mime(uploaded_voice.name),
-                    "name": uploaded_voice.name
-                }
 
     def get_offline_fallback(user_text: str, lang: str) -> str:
         text_lower = user_text.lower()
@@ -1482,7 +1395,7 @@ with ai_col:
     user_input = st.chat_input(t["chat_placeholder"])
 
     if user_input or audio_payload is not None:
-        display_msg = user_input if user_input else f"🎙️ [{audio_payload['name']}]"
+        display_msg = user_input if user_input else audio_payload["label"]
         st.session_state.messages.append({"role": "user", "content": display_msg})
         with st.chat_message("user"):
             st.write(display_msg)
@@ -1522,7 +1435,7 @@ with ai_col:
                             role="user",
                             parts=[
                                 types.Part.from_bytes(data=audio_payload["bytes"], mime_type=audio_payload["mime"]),
-                                types.Part.from_text(text="Listen to this voice recording and answer the user's question clearly.")
+                                types.Part.from_text(text="Listen to this voice recording and answer the user's question directly.")
                             ]
                         )
                     )
