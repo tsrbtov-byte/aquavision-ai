@@ -60,91 +60,110 @@ st.markdown("""
 
     .stApp {
         background:
-            radial-gradient(circle at 10% 15%, rgba(56, 189, 248, 0.42), transparent 38%),
-            radial-gradient(circle at 88% 18%, rgba(168, 85, 247, 0.36), transparent 40%),
-            radial-gradient(circle at 75% 82%, rgba(14, 165, 233, 0.34), transparent 42%),
-            radial-gradient(circle at 22% 85%, rgba(45, 212, 191, 0.30), transparent 40%),
-            linear-gradient(135deg, #050d16 0%, #0a1b2c 45%, #071320 100%);
+            radial-gradient(circle at 8% 12%, rgba(56, 189, 248, 0.55), transparent 36%),
+            radial-gradient(circle at 92% 16%, rgba(168, 85, 247, 0.48), transparent 40%),
+            radial-gradient(circle at 82% 86%, rgba(14, 165, 233, 0.45), transparent 42%),
+            radial-gradient(circle at 18% 88%, rgba(45, 212, 191, 0.42), transparent 40%),
+            radial-gradient(circle at 50% 45%, rgba(99, 102, 241, 0.20), transparent 55%),
+            linear-gradient(135deg, #040b14 0%, #091a2d 48%, #05101c 100%);
         color: #f8fafc;
     }
 
     div[data-testid="stSidebar"] {
-        background: rgba(12, 26, 42, 0.48) !important;
-        backdrop-filter: blur(32px) saturate(210%);
-        -webkit-backdrop-filter: blur(32px) saturate(210%);
-        border-right: 1px solid rgba(255, 255, 255, 0.22);
+        background: rgba(15, 32, 52, 0.36) !important;
+        backdrop-filter: blur(40px) saturate(230%) brightness(1.06);
+        -webkit-backdrop-filter: blur(40px) saturate(230%) brightness(1.06);
+        border-right: 1px solid rgba(255, 255, 255, 0.28);
+        box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.14);
     }
 
     div[data-testid="stVerticalBlock"] > div[data-testid="stVerticalBlockBorderWrapper"],
     div[data-testid="stExpander"],
     div[data-testid="stAlert"],
     div[data-testid="stTable"] {
-        background: rgba(255, 255, 255, 0.085);
-        backdrop-filter: blur(28px) saturate(210%);
-        -webkit-backdrop-filter: blur(28px) saturate(210%);
-        border: 1px solid rgba(255, 255, 255, 0.24);
-        border-radius: 22px;
+        background: linear-gradient(
+            145deg,
+            rgba(255, 255, 255, 0.13),
+            rgba(255, 255, 255, 0.05)
+        );
+        backdrop-filter: blur(36px) saturate(225%) brightness(1.05);
+        -webkit-backdrop-filter: blur(36px) saturate(225%) brightness(1.05);
+        border: 1px solid rgba(255, 255, 255, 0.30);
+        border-radius: 24px;
         box-shadow:
-            0 16px 40px rgba(0, 0, 0, 0.36),
-            inset 0 1.5px 0 rgba(255, 255, 255, 0.34),
-            inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+            0 20px 48px rgba(0, 0, 0, 0.42),
+            inset 0 1.5px 0 rgba(255, 255, 255, 0.46),
+            inset 0 -1px 0 rgba(255, 255, 255, 0.12);
     }
 
     div[data-testid="stMetric"] {
-        background: rgba(255, 255, 255, 0.095);
-        backdrop-filter: blur(26px) saturate(205%);
-        -webkit-backdrop-filter: blur(26px) saturate(205%);
-        border: 1px solid rgba(255, 255, 255, 0.24);
-        border-radius: 20px;
+        background: linear-gradient(
+            145deg,
+            rgba(255, 255, 255, 0.14),
+            rgba(255, 255, 255, 0.055)
+        );
+        backdrop-filter: blur(34px) saturate(220%) brightness(1.05);
+        -webkit-backdrop-filter: blur(34px) saturate(220%) brightness(1.05);
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        border-radius: 22px;
         padding: 14px 16px;
         box-shadow:
-            0 12px 32px rgba(0, 0, 0, 0.28),
-            inset 0 1.5px 0 rgba(255, 255, 255, 0.32);
+            0 14px 34px rgba(0, 0, 0, 0.32),
+            inset 0 1.5px 0 rgba(255, 255, 255, 0.44);
     }
 
     .stButton>button {
-        background: linear-gradient(135deg, rgba(56, 189, 248, 0.45), rgba(99, 102, 241, 0.32));
-        backdrop-filter: blur(22px) saturate(200%);
-        -webkit-backdrop-filter: blur(22px) saturate(200%);
+        background: linear-gradient(
+            135deg,
+            rgba(56, 189, 248, 0.50),
+            rgba(129, 140, 248, 0.34)
+        );
+        backdrop-filter: blur(28px) saturate(220%) brightness(1.08);
+        -webkit-backdrop-filter: blur(28px) saturate(220%) brightness(1.08);
         color: #ffffff;
-        border-radius: 16px;
-        border: 1px solid rgba(255, 255, 255, 0.32);
+        border-radius: 18px;
+        border: 1px solid rgba(255, 255, 255, 0.38);
         padding: 0.72rem 1rem;
         font-weight: 600;
         width: 100%;
         box-shadow:
-            0 10px 26px rgba(14, 165, 233, 0.25),
-            inset 0 1.5px 0 rgba(255, 255, 255, 0.45);
+            0 12px 28px rgba(14, 165, 233, 0.28),
+            inset 0 1.5px 0 rgba(255, 255, 255, 0.55),
+            inset 0 -1px 0 rgba(255, 255, 255, 0.14);
         transition: all 0.22s ease;
     }
 
     .stButton>button:hover {
-        background: linear-gradient(135deg, rgba(56, 189, 248, 0.65), rgba(129, 140, 248, 0.48));
-        border-color: rgba(255, 255, 255, 0.52);
+        background: linear-gradient(
+            135deg,
+            rgba(56, 189, 248, 0.72),
+            rgba(168, 85, 247, 0.50)
+        );
+        border-color: rgba(255, 255, 255, 0.62);
         transform: translateY(-2px);
         box-shadow:
-            0 14px 32px rgba(56, 189, 248, 0.38),
-            inset 0 1.5px 0 rgba(255, 255, 255, 0.58);
+            0 16px 36px rgba(56, 189, 248, 0.42),
+            inset 0 1.5px 0 rgba(255, 255, 255, 0.68);
     }
 
     .stTabs [data-baseweb="tab-list"] {
         gap: 8px;
         overflow-x: auto;
-        background: rgba(255, 255, 255, 0.075);
-        backdrop-filter: blur(24px) saturate(200%);
-        -webkit-backdrop-filter: blur(24px) saturate(200%);
+        background: rgba(255, 255, 255, 0.085);
+        backdrop-filter: blur(32px) saturate(215%);
+        -webkit-backdrop-filter: blur(32px) saturate(215%);
         padding: 7px;
-        border-radius: 20px;
-        border: 1px solid rgba(255, 255, 255, 0.22);
+        border-radius: 22px;
+        border: 1px solid rgba(255, 255, 255, 0.26);
         box-shadow:
-            0 10px 28px rgba(0, 0, 0, 0.25),
-            inset 0 1px 0 rgba(255, 255, 255, 0.28);
+            0 12px 32px rgba(0, 0, 0, 0.30),
+            inset 0 1.5px 0 rgba(255, 255, 255, 0.36);
     }
 
     .stTabs [data-baseweb="tab"] {
         background: transparent;
-        border-radius: 14px;
-        color: rgba(248, 250, 252, 0.84);
+        border-radius: 16px;
+        color: rgba(248, 250, 252, 0.86);
         padding: 8px 14px;
         font-size: 14px;
         font-weight: 500;
@@ -152,49 +171,63 @@ st.markdown("""
     }
 
     .stTabs [aria-selected="true"] {
-        background: rgba(255, 255, 255, 0.22) !important;
+        background: linear-gradient(
+            135deg,
+            rgba(255, 255, 255, 0.28),
+            rgba(255, 255, 255, 0.14)
+        ) !important;
         color: #ffffff !important;
-        border: 1px solid rgba(255, 255, 255, 0.38) !important;
+        border: 1px solid rgba(255, 255, 255, 0.46) !important;
         box-shadow:
-            0 6px 18px rgba(0, 0, 0, 0.2),
-            inset 0 1.5px 0 rgba(255, 255, 255, 0.45);
+            0 8px 20px rgba(0, 0, 0, 0.24),
+            inset 0 1.5px 0 rgba(255, 255, 255, 0.56);
     }
 
     div[data-testid="stTextInput"] input,
     div[data-testid="stSelectbox"] > div > div,
     div[data-testid="stChatInput"] textarea {
-        background: rgba(255, 255, 255, 0.10) !important;
-        backdrop-filter: blur(22px) saturate(195%) !important;
-        -webkit-backdrop-filter: blur(22px) saturate(195%) !important;
+        background: rgba(255, 255, 255, 0.11) !important;
+        backdrop-filter: blur(28px) saturate(210%) !important;
+        -webkit-backdrop-filter: blur(28px) saturate(210%) !important;
         color: #ffffff !important;
-        border: 1px solid rgba(255, 255, 255, 0.26) !important;
-        border-radius: 16px !important;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+        border: 1px solid rgba(255, 255, 255, 0.30) !important;
+        border-radius: 18px !important;
+        box-shadow:
+            0 8px 22px rgba(0, 0, 0, 0.22),
+            inset 0 1.5px 0 rgba(255, 255, 255, 0.35) !important;
     }
 
     div[data-testid="stChatMessage"] {
-        background: rgba(255, 255, 255, 0.085);
-        backdrop-filter: blur(26px) saturate(205%);
-        -webkit-backdrop-filter: blur(26px) saturate(205%);
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        border-radius: 20px;
+        background: linear-gradient(
+            145deg,
+            rgba(255, 255, 255, 0.12),
+            rgba(255, 255, 255, 0.05)
+        );
+        backdrop-filter: blur(34px) saturate(220%) brightness(1.05);
+        -webkit-backdrop-filter: blur(34px) saturate(220%) brightness(1.05);
+        border: 1px solid rgba(255, 255, 255, 0.26);
+        border-radius: 22px;
         padding: 12px 16px;
         box-shadow:
-            0 10px 28px rgba(0, 0, 0, 0.25),
-            inset 0 1.5px 0 rgba(255, 255, 255, 0.30);
+            0 12px 32px rgba(0, 0, 0, 0.28),
+            inset 0 1.5px 0 rgba(255, 255, 255, 0.40);
     }
 
     .metric-card {
-        background: rgba(255, 255, 255, 0.09);
-        backdrop-filter: blur(26px) saturate(205%);
-        -webkit-backdrop-filter: blur(26px) saturate(205%);
-        border: 1px solid rgba(255, 255, 255, 0.24);
-        border-radius: 20px;
+        background: linear-gradient(
+            145deg,
+            rgba(255, 255, 255, 0.12),
+            rgba(255, 255, 255, 0.05)
+        );
+        backdrop-filter: blur(34px) saturate(220%);
+        -webkit-backdrop-filter: blur(34px) saturate(220%);
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        border-radius: 22px;
         padding: 14px 18px;
         margin-bottom: 12px;
         box-shadow:
-            0 12px 32px rgba(0, 0, 0, 0.28),
-            inset 0 1.5px 0 rgba(255, 255, 255, 0.32);
+            0 14px 36px rgba(0, 0, 0, 0.32),
+            inset 0 1.5px 0 rgba(255, 255, 255, 0.42);
     }
     </style>
 """, unsafe_allow_html=True)
@@ -1252,7 +1285,7 @@ with main_col:
 
 
 # ==========================================
-# 5. GEMINI CHAT ENGINE (JARVIS AUDIO + TEXT)
+# 5. GEMINI CHAT ENGINE (JARVIS + RECORDER)
 # ==========================================
 with ai_col:
     st.subheader(t["chat_title"])
@@ -1262,8 +1295,6 @@ with ai_col:
 
     if "jarvis_active" not in st.session_state:
         st.session_state.jarvis_active = False
-    if "last_audio_hash" not in st.session_state:
-        st.session_state.last_audio_hash = None
 
     jarvis_label = (
         "🟢 JARVIS Rejimi: AKTİV (Söndür)"
@@ -1275,25 +1306,67 @@ with ai_col:
     with j_col1:
         if st.button(jarvis_label, key="toggle_jarvis_btn"):
             st.session_state.jarvis_active = not st.session_state.jarvis_active
-            st.session_state.last_audio_hash = None
             st.rerun()
 
     with j_col2:
         if st.button(t["clear_chat_btn"], key="clear_chat_btn"):
             st.session_state.messages = [{"role": "assistant", "content": t["chat_welcome"]}]
-            st.session_state.last_audio_hash = None
             st.rerun()
 
-    audio_bytes_to_process = None
     if st.session_state.jarvis_active:
-        st.info("JARVIS aktivdir: Aşağıdakı mikrofon düyməsinə basıb danışın və bitirdikdə dayandırın — Gemini səsinizi birbaşa anlayıb cavab verəcək.")
-        recorded_audio = st.audio_input("🎙️ JARVIS Səsli Əmr", key="jarvis_native_audio")
-        if recorded_audio is not None:
-            raw_bytes = recorded_audio.getvalue()
-            audio_sig = hash(raw_bytes)
-            if audio_sig != st.session_state.last_audio_hash and len(raw_bytes) > 1000:
-                st.session_state.last_audio_hash = audio_sig
-                audio_bytes_to_process = raw_bytes
+        st.info("JARVIS aktivdir: **🎙️ Yazmağa Başla** ilə səsi yazın, **⏹️ Saxla** ilə dayandırın və pleyerdən yoxlayın.")
+        components.html(
+            """
+            <div style="display:flex;gap:8px;align-items:center;margin:6px 0;">
+              <button id="recStartBtn" type="button" style="padding:8px 13px;border-radius:12px;border:1px solid rgba(255,255,255,0.35);background:rgba(14,165,233,0.45);backdrop-filter:blur(16px);color:#fff;font-weight:600;cursor:pointer;">🎙️ Yazmağa Başla</button>
+              <button id="recStopBtn" type="button" disabled style="padding:8px 13px;border-radius:12px;border:1px solid rgba(255,255,255,0.28);background:rgba(239,68,68,0.42);backdrop-filter:blur(16px);color:#fff;font-weight:600;cursor:pointer;">⏹️ Saxla</button>
+              <span id="recState" style="font-size:12px;color:#e2e8f0;">Hazırdır</span>
+            </div>
+            <audio id="recPreview" controls style="width:100%;margin-top:6px;display:none;"></audio>
+
+            <script>
+            (function() {
+              const startBtn = document.getElementById("recStartBtn");
+              const stopBtn = document.getElementById("recStopBtn");
+              const stateEl = document.getElementById("recState");
+              const audioEl = document.getElementById("recPreview");
+              let mediaRecorder = null;
+              let chunks = [];
+
+              startBtn.onclick = async function() {
+                try {
+                  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                  chunks = [];
+                  mediaRecorder = new MediaRecorder(stream);
+                  mediaRecorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+                  mediaRecorder.onstop = () => {
+                    const blob = new Blob(chunks, { type: "audio/webm" });
+                    audioEl.src = URL.createObjectURL(blob);
+                    audioEl.style.display = "block";
+                    stream.getTracks().forEach(t => t.stop());
+                    stateEl.textContent = "Səs yazıldı (dinləyə bilərsiniz)";
+                  };
+                  mediaRecorder.start();
+                  startBtn.disabled = true;
+                  stopBtn.disabled = false;
+                  stateEl.textContent = "Səs yazılır...";
+                } catch (err) {
+                  stateEl.textContent = "Mikrofon açıla bilmədi: " + err.message;
+                }
+              };
+
+              stopBtn.onclick = function() {
+                if (mediaRecorder && mediaRecorder.state !== "inactive") {
+                  mediaRecorder.stop();
+                }
+                startBtn.disabled = false;
+                stopBtn.disabled = true;
+              };
+            })();
+            </script>
+            """,
+            height=115,
+        )
 
     def get_offline_fallback(user_text: str, lang: str) -> str:
         text_lower = user_text.lower()
@@ -1323,16 +1396,13 @@ with ai_col:
         with st.chat_message(message["role"]):
             st.write(message["content"])
 
-    user_input = st.chat_input(t["chat_placeholder"])
-
-    if user_input or audio_bytes_to_process is not None:
-        display_user_text = user_input if user_input else "🎙️ [Səsli mesaj göndərildi]"
-        st.session_state.messages.append({"role": "user", "content": display_user_text})
+    if user_input := st.chat_input(t["chat_placeholder"]):
+        st.session_state.messages.append({"role": "user", "content": user_input})
         with st.chat_message("user"):
-            st.write(display_user_text)
+            st.write(user_input)
 
         jarvis_style_addendum = (
-            " JARVIS mode is ACTIVE: respond concisely, decisively, and naturally as a smart assistant, without markdown symbols like *, #, or ` so it reads cleanly aloud."
+            " JARVIS mode is ACTIVE: respond concisely, decisively, and naturally as a smart assistant."
             if st.session_state.jarvis_active
             else " Provide clear, well-structured, and thorough answers."
         )
@@ -1352,29 +1422,11 @@ with ai_col:
                         )
                     )
 
-                for msg in recent_messages[:-1]:
+                for msg in recent_messages:
                     contents_payload.append(
                         types.Content(
                             role="model" if msg["role"] == "assistant" else "user",
                             parts=[types.Part.from_text(text=msg["content"])]
-                        )
-                    )
-
-                if audio_bytes_to_process is not None:
-                    contents_payload.append(
-                        types.Content(
-                            role="user",
-                            parts=[
-                                types.Part.from_bytes(data=audio_bytes_to_process, mime_type="audio/wav"),
-                                types.Part.from_text(text="Listen to the user's voice message and answer their question directly.")
-                            ]
-                        )
-                    )
-                else:
-                    contents_payload.append(
-                        types.Content(
-                            role="user",
-                            parts=[types.Part.from_text(text=user_input)]
                         )
                     )
 
@@ -1410,44 +1462,17 @@ with ai_col:
                         if is_overloaded:
                             ans_text = (
                                 "Serverdə müvəqqəti sıxlıq var (503). Bir az sonra yenidən cəhd edin.\n\n"
-                                + get_offline_fallback(display_user_text, lang_choice)
+                                + get_offline_fallback(user_input, lang_choice)
                             )
                         else:
                             ans_text = f"Gemini API xətası: {exc}"
                         st.write(ans_text)
                         break
             else:
-                ans_text = get_offline_fallback(display_user_text, lang_choice)
+                ans_text = get_offline_fallback(user_input, lang_choice)
                 st.write(ans_text)
 
             st.session_state.messages.append({"role": "assistant", "content": str(ans_text)})
-
-            if st.session_state.jarvis_active and ans_text:
-                clean_speech = (
-                    str(ans_text)
-                    .replace("*", "")
-                    .replace("#", "")
-                    .replace("`", "")
-                    .replace("\n", " ")
-                    .strip()[:1200]
-                )
-                speech_lang = {"AZ": "tr-TR", "EN": "en-US", "RU": "ru-RU"}.get(lang_choice, "en-US")
-                safe_json_text = json.dumps(clean_speech)
-                components.html(
-                    f"""
-                    <script>
-                    (function() {{
-                        if (!('speechSynthesis' in window)) return;
-                        window.speechSynthesis.cancel();
-                        const utter = new SpeechSynthesisUtterance({safe_json_text});
-                        utter.lang = "{speech_lang}";
-                        utter.rate = 1.0;
-                        window.speechSynthesis.speak(utter);
-                    }})();
-                    </script>
-                    """,
-                    height=0,
-                )
 
     st.markdown("---")
     st.markdown("### 📚 Əsas Su Terminləri")
