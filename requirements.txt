@@ -7,3 +7,4 @@ plotly
 torch
 torchvision
 gTTS
+psycopg2-binary
