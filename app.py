@@ -4,6 +4,7 @@ import io
 import json
 import time
 import math
+import base64
 import sqlite3
 from datetime import datetime
 import cv2
@@ -1314,24 +1315,32 @@ with ai_col:
             st.rerun()
 
     if st.session_state.jarvis_active:
-        st.info("JARVIS aktivdir: **🎙️ Yazmağa Başla** ilə səsi yazın, **⏹️ Saxla** ilə dayandırın və pleyerdən yoxlayın.")
+        st.info("JARVIS aktivdir: **🎙️ Yazmağa Başla** basın və danışarkən yaşıl səs çubuğunun hərəkət etdiyini yoxlayın.")
         components.html(
             """
             <div style="display:flex;gap:8px;align-items:center;margin:6px 0;">
-              <button id="recStartBtn" type="button" style="padding:8px 13px;border-radius:12px;border:1px solid rgba(255,255,255,0.35);background:rgba(14,165,233,0.45);backdrop-filter:blur(16px);color:#fff;font-weight:600;cursor:pointer;">🎙️ Yazmağa Başla</button>
-              <button id="recStopBtn" type="button" disabled style="padding:8px 13px;border-radius:12px;border:1px solid rgba(255,255,255,0.28);background:rgba(239,68,68,0.42);backdrop-filter:blur(16px);color:#fff;font-weight:600;cursor:pointer;">⏹️ Saxla</button>
+              <button id="recStartBtn" type="button" style="padding:8px 13px;border-radius:12px;border:1px solid rgba(255,255,255,0.35);background:rgba(14,165,233,0.45);color:#fff;font-weight:600;cursor:pointer;">🎙️ Yazmağa Başla</button>
+              <button id="recStopBtn" type="button" disabled style="padding:8px 13px;border-radius:12px;border:1px solid rgba(255,255,255,0.28);background:rgba(239,68,68,0.42);color:#fff;font-weight:600;cursor:pointer;">⏹️ Saxla</button>
               <span id="recState" style="font-size:12px;color:#e2e8f0;">Hazırdır</span>
             </div>
-            <audio id="recPreview" controls style="width:100%;margin-top:6px;display:none;"></audio>
+            <div style="width:100%;height:8px;background:rgba(255,255,255,0.14);border-radius:99px;overflow:hidden;margin:6px 0;">
+              <div id="vuBar" style="width:0%;height:100%;background:linear-gradient(90deg,#38bdf8,#22c55e);transition:width 0.08s;"></div>
+            </div>
+            <div id="micDeviceLabel" style="font-size:11px;color:#cbd5e1;margin-bottom:4px;"></div>
+            <audio id="recPreview" controls style="width:100%;margin-top:4px;display:none;"></audio>
 
             <script>
             (function() {
               const startBtn = document.getElementById("recStartBtn");
               const stopBtn = document.getElementById("recStopBtn");
               const stateEl = document.getElementById("recState");
+              const vuBar = document.getElementById("vuBar");
+              const devLabel = document.getElementById("micDeviceLabel");
               const audioEl = document.getElementById("recPreview");
               let mediaRecorder = null;
               let chunks = [];
+              let audioCtx = null;
+              let rafId = null;
 
               function pickMimeType() {
                 if (typeof MediaRecorder === "undefined" || !MediaRecorder.isTypeSupported) return "";
@@ -1344,30 +1353,43 @@ with ai_col:
 
               startBtn.onclick = async function() {
                 try {
-                  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                    stateEl.textContent = "Bu brauzer getUserMedia dəstəkləmir.";
-                    return;
-                  }
-                  if (typeof MediaRecorder === "undefined") {
-                    stateEl.textContent = "Bu brauzer MediaRecorder dəstəkləmir.";
-                    return;
-                  }
+                  const stream = await navigator.mediaDevices.getUserMedia({
+                    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+                  });
+                  const track = stream.getAudioTracks()[0];
+                  devLabel.textContent = "Aktiv mikrofon: " + (track && track.label ? track.label : "Standart cihaz");
 
-                  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                  const source = audioCtx.createMediaStreamSource(stream);
+                  const analyser = audioCtx.createAnalyser();
+                  analyser.fftSize = 256;
+                  source.connect(analyser);
+                  const dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+                  function updateMeter() {
+                    analyser.getByteFrequencyData(dataArray);
+                    let sum = 0;
+                    for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+                    const avg = sum / dataArray.length;
+                    const pct = Math.min(100, Math.round((avg / 90) * 100));
+                    vuBar.style.width = pct + "%";
+                    rafId = requestAnimationFrame(updateMeter);
+                  }
+                  updateMeter();
+
                   const mimeType = pickMimeType();
                   chunks = [];
                   mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
-
-                  mediaRecorder.ondataavailable = e => {
-                    if (e.data && e.data.size > 0) chunks.push(e.data);
-                  };
-
+                  mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
                   mediaRecorder.onstop = () => {
+                    if (rafId) cancelAnimationFrame(rafId);
+                    vuBar.style.width = "0%";
+                    if (audioCtx) { audioCtx.close(); audioCtx = null; }
                     const finalType = mimeType || (chunks[0] && chunks[0].type) || "audio/webm";
                     const blob = new Blob(chunks, { type: finalType });
                     stream.getTracks().forEach(t => t.stop());
                     if (blob.size === 0) {
-                      stateEl.textContent = "Boş səs faylı yarandı (mikrofon siqnalı gəlmədi).";
+                      stateEl.textContent = "Boş səs faylı yarandı.";
                       return;
                     }
                     audioEl.src = URL.createObjectURL(blob);
@@ -1380,8 +1402,6 @@ with ai_col:
                   stopBtn.disabled = false;
                   stateEl.textContent = "Səs yazılır...";
                 } catch (err) {
-                  startBtn.disabled = false;
-                  stopBtn.disabled = true;
                   stateEl.textContent = "Xəta (" + (err.name || "Error") + "): " + (err.message || "mikrofon açılmadı");
                 }
               };
@@ -1396,7 +1416,7 @@ with ai_col:
             })();
             </script>
             """,
-            height=115,
+            height=145,
         )
 
     def get_offline_fallback(user_text: str, lang: str) -> str:
