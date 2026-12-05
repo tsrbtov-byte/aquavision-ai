@@ -1,9 +1,9 @@
 streamlit
-opencv-python-headless
-pillow
-numpy
-plotly
 google-genai
---find-links https://download.pytorch.org/whl/cpu
+opencv-python-headless
+numpy
+pillow
+plotly
 torch
 torchvision
+gTTS
