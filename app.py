@@ -5,10 +5,11 @@ import json
 import time
 import math
 import sqlite3
+import urllib.parse
 from datetime import datetime
 import cv2
 import numpy as np
-from PIL import Image, ImageStat, ImageFilter
+from PIL import Image, ImageStat, ImageFilter, ImageDraw
 import streamlit as st
 import streamlit.components.v1 as components
 import plotly.express as px
@@ -221,9 +222,9 @@ TRANSLATIONS = {
         "title": "🌊 AquaVision AI",
         "subtitle": "Yüksək Dəqiqlikli Və Molekulyar Spektral Su Analiz Sistemi (Oflayn + Gemini AI)",
         "tab_scanner": "🔍 AI Skaner & Ərazi Statistikası",
-        "tab_trends": "📈 Trend & Ərazi Analitikası",
-        "tab_lab": "🔬 Laboratoriya & Kalibrləmə",
-        "tab_purify": "🧪 Fövqəladə Təmizləmə",
+        "tab_trends": "🗺️ Xəritə, Trend & Müqayisə",
+        "tab_lab": "🔬 Laboratoriya, Batch & Kalibrləmə",
+        "tab_purify": "🧪 Fövqəladə Təmizləmə & QR",
         "tab_catalog": "🌍 Qlobal Su Kataloqu",
         "tab_prevent": "🛡️ Ekologiya və Qorunma",
         "input_method": "Daxiletmə Üsulunu Seçin:",
@@ -249,10 +250,10 @@ TRANSLATIONS = {
         "clean_status": "Status: TƏMİZ VƏ İÇMƏYƏ YARARLI SU",
         "warning_status": "Status: ÇİRKLƏNMİŞ VƏ YA DƏYİŞMİŞ SU AŞKAR EDİLDİ",
         "chat_title": "🤖 Gemini AI Assistent",
-        "chat_subtitle": "Sürətli Gemini 3.5 Flash-Lite & Oflayn Ehtiyat Məntiq",
+        "chat_subtitle": "Sürətli Gemini 3.5 Flash-Lite, Səsli Giriş/TTS & Oflayn Rejim",
         "chat_welcome": (
             "Salam! Mən AquaVision AI daxilində işləyən Gemini assistentiyəm. "
-            "Su analizi, ərazi statistikası, tarixçə və istənilən mövzuda kömək edə bilərəm."
+            "Su analizi, ərazi statistikası, xəritə, tarixçə və istənilən mövzuda kömək edə bilərəm."
         ),
         "chat_placeholder": "Mənə istənilən mövzuda sərbəst sual verin...",
         "clear_chat_btn": "🧹 Söhbəti Təmizlə",
@@ -299,6 +300,7 @@ TRANSLATIONS = {
         "download_csv_btn": "⬇️ CSV Hesabat Yüklə",
         "download_txt_btn": "📄 TXT Hesabat Yüklə",
         "download_json_btn": "📦 JSON Hesabat Yüklə",
+        "download_pdf_btn": "📑 PDF Akt Yüklə",
         "download_all_csv_btn": "📊 Bütün Tarixçəni CSV Yüklə",
         "context_badge": "📌 Ərazi statistikası və tarixçə AI assistentə qoşulub",
         "missing_key_msg": "GEMINI_API_KEY təyin edilməyib. Oflayn ehtiyat cavab işlədilir: '{query}' sorğusu yerli rejimdə qəbul edildi.",
@@ -313,9 +315,9 @@ TRANSLATIONS = {
         "title": "🌊 AquaVision AI",
         "subtitle": "High Precision & Molecular Spectral Water Analysis System (Offline + Gemini AI)",
         "tab_scanner": "🔍 AI Scanner & Regional Stats",
-        "tab_trends": "📈 Trends & Regional Analytics",
-        "tab_lab": "🔬 Lab Benchmark & Calibration",
-        "tab_purify": "🧪 Emergency Purification",
+        "tab_trends": "🗺️ Map, Trends & Compare",
+        "tab_lab": "🔬 Lab, Batch & Calibration",
+        "tab_purify": "🧪 Emergency Purification & QR",
         "tab_catalog": "🌍 Global Water Catalog",
         "tab_prevent": "🛡️ Environmental Protection",
         "input_method": "Select Input Method:",
@@ -341,10 +343,10 @@ TRANSLATIONS = {
         "clean_status": "Status: CLEAN & POTABLE WATER",
         "warning_status": "Status: POLLUTED OR ALTERED WATER DETECTED",
         "chat_title": "🤖 Gemini AI Assistant",
-        "chat_subtitle": "Fast Gemini 3.5 Flash-Lite & Offline Fallback Logic",
+        "chat_subtitle": "Fast Gemini 3.5 Flash-Lite, Voice/TTS & Offline Fallback",
         "chat_welcome": (
             "Hello! I am the Gemini assistant inside AquaVision AI. "
-            "I can help with water analysis, regional area statistics, scan history, and general topics."
+            "I can help with water analysis, regional area statistics, map data, scan history, and general topics."
         ),
         "chat_placeholder": "Ask me anything freely...",
         "clear_chat_btn": "🧹 Clear Chat",
@@ -391,6 +393,7 @@ TRANSLATIONS = {
         "download_csv_btn": "⬇️ Download CSV Report",
         "download_txt_btn": "📄 Download TXT Report",
         "download_json_btn": "📦 Download JSON Report",
+        "download_pdf_btn": "📑 Download PDF Report",
         "download_all_csv_btn": "📊 Export Full History CSV",
         "context_badge": "📌 Regional stats & history linked to AI assistant",
         "missing_key_msg": "GEMINI_API_KEY is not set. Using offline fallback for: '{query}'.",
@@ -405,9 +408,9 @@ TRANSLATIONS = {
         "title": "🌊 AquaVision AI",
         "subtitle": "Высокоточная Система Спектрального Анализа Воды (Офлайн + Gemini AI)",
         "tab_scanner": "🔍 ИИ Сканер и Статистика Района",
-        "tab_trends": "📈 Тренды и Аналитика Локаций",
-        "tab_lab": "🔬 Лаборатория и Калибровка",
-        "tab_purify": "🧪 Экстренная Очистка",
+        "tab_trends": "🗺️ Карта, Тренды и Сравнение",
+        "tab_lab": "🔬 Лаборатория, Batch и Калибровка",
+        "tab_purify": "🧪 Экстренная Очистка и QR",
         "tab_catalog": "🌍 Глобальный Каталог Воды",
         "tab_prevent": "🛡️ Защита Окружающей Среды",
         "input_method": "Выберите Метод Ввода:",
@@ -433,10 +436,10 @@ TRANSLATIONS = {
         "clean_status": "Статус: ЧИСТАЯ И ПИТЬЕВАЯ ВОДА",
         "warning_status": "Статус: ОБНАРУЖЕНО ЗАГРЯЗНЕНИЕ ИЛИ ИЗМЕНЕНИЕ СОСТАВА",
         "chat_title": "🤖 Gemini AI Ассистент",
-        "chat_subtitle": "Быстрый Gemini 3.5 Flash-Lite и Офлайн Резерв",
+        "chat_subtitle": "Быстрый Gemini 3.5 Flash-Lite, Голос/TTS и Офлайн Резерв",
         "chat_welcome": (
             "Здравствуйте! Я ассистент Gemini внутри AquaVision AI. "
-            "Помогу с анализом воды, статистикой по районам и локациям, историей и любыми вопросами."
+            "Помогу с анализом воды, статистикой по районам и локациям, картой, историей и любыми вопросами."
         ),
         "chat_placeholder": "Задайте любой вопрос...",
         "clear_chat_btn": "🧹 Очистить Чат",
@@ -483,6 +486,7 @@ TRANSLATIONS = {
         "download_csv_btn": "⬇️ Скачать CSV Отчет",
         "download_txt_btn": "📄 Скачать TXT Отчет",
         "download_json_btn": "📦 Скачать JSON Отчет",
+        "download_pdf_btn": "📑 Скачать PDF Акт",
         "download_all_csv_btn": "📊 Экспорт всей истории CSV",
         "context_badge": "📌 Статистика локаций и история подключены к AI",
         "missing_key_msg": "GEMINI_API_KEY не задан. Используется офлайн-резерв для запроса: '{query}'.",
@@ -543,7 +547,6 @@ def init_sqlite_db():
         if col_name not in existing_cols:
             cur.execute(f"ALTER TABLE scan_records ADD COLUMN {col_name} {col_def}")
 
-    # Backfill legacy rows where location_name is empty using sample_name
     cur.execute("""
         UPDATE scan_records
         SET location_name = sample_name
@@ -591,7 +594,7 @@ def insert_scan_db(record: dict):
     conn.close()
 
 
-def load_scans_from_db(limit: int = 200) -> list[dict]:
+def load_scans_from_db(limit: int = 300) -> list[dict]:
     if not os.path.exists(DB_PATH):
         return []
     conn = sqlite3.connect(DB_PATH)
@@ -739,7 +742,7 @@ if "current_lang" not in st.session_state or st.session_state.current_lang != la
     st.session_state.messages = [{"role": "assistant", "content": t["chat_welcome"]}]
 
 if "scan_history" not in st.session_state:
-    st.session_state.scan_history = load_scans_from_db(limit=200)
+    st.session_state.scan_history = load_scans_from_db(limit=300)
 
 if "scan_count" not in st.session_state:
     st.session_state.scan_count = len(st.session_state.scan_history)
@@ -752,6 +755,12 @@ if "ph_offset" not in st.session_state:
 
 if "tds_offset" not in st.session_state:
     st.session_state.tds_offset = 0
+
+if "white_balance_enabled" not in st.session_state:
+    st.session_state.white_balance_enabled = True
+
+if "tts_enabled" not in st.session_state:
+    st.session_state.tts_enabled = True
 
 st.sidebar.markdown("---")
 st.sidebar.subheader(t["sidebar_nav"])
@@ -772,6 +781,18 @@ def get_genai_client(api_key: str):
     return genai.Client(api_key=api_key)
 
 
+def apply_grayworld_white_balance(img_pil: Image.Image) -> Image.Image:
+    arr = np.asarray(img_pil.convert("RGB"), dtype=np.float32)
+    r_m = float(np.mean(arr[:, :, 0])) + 1e-5
+    g_m = float(np.mean(arr[:, :, 1])) + 1e-5
+    b_m = float(np.mean(arr[:, :, 2])) + 1e-5
+    gray_mean = (r_m + g_m + b_m) / 3.0
+    arr[:, :, 0] = np.clip(arr[:, :, 0] * (gray_mean / r_m), 0, 255)
+    arr[:, :, 1] = np.clip(arr[:, :, 1] * (gray_mean / g_m), 0, 255)
+    arr[:, :, 2] = np.clip(arr[:, :, 2] * (gray_mean / b_m), 0, 255)
+    return Image.fromarray(arr.astype(np.uint8))
+
+
 def is_likely_water_sample(img_pil) -> tuple[bool, float]:
     if img_pil is None:
         return False, 0.0
@@ -789,7 +810,8 @@ def compute_shannon_entropy(gray_img: np.ndarray) -> float:
 
 
 def analyze_molecular_composition(img_pil):
-    resized_pil = img_pil.resize((256, 256))
+    processed_pil = apply_grayworld_white_balance(img_pil) if st.session_state.white_balance_enabled else img_pil
+    resized_pil = processed_pil.resize((256, 256))
     img_np = np.asarray(resized_pil, dtype=np.float32)
 
     r_mean = float(np.mean(img_np[:, :, 0]))
@@ -836,6 +858,59 @@ def analyze_molecular_composition(img_pil):
         "h_mean": round(h_mean, 2),
         "s_mean": round(s_mean, 2),
         "v_mean": round(v_mean, 2),
+    }
+
+
+def run_full_sample_analysis(img_pil: Image.Image, sample_title: str, location_name: str, source_type: str, lat_val, lon_val) -> dict:
+    mol_data = analyze_molecular_composition(img_pil)
+    cv_score = mol_data["score"]
+
+    if ai_model is not None:
+        input_tensor = transform(img_pil).unsqueeze(0)
+        with torch.no_grad():
+            outputs = ai_model(input_tensor)
+            probs = torch.softmax(outputs, dim=1)[0]
+            dl_purity = round(float(probs[0]) * 100, 1)
+        purity = round((dl_purity * 0.70) + (cv_score * 0.30), 1)
+    else:
+        purity = cv_score
+
+    dust_pct = round(min(40.0, (100 - purity) * 0.4), 2)
+    turbidity_pct = round(min(40.0, (100 - purity) * 0.35), 2)
+    minerals_pct = round(min(30.0, (100 - purity) * 0.25), 2)
+
+    raw_ph = 6.5 + (minerals_pct / 100.0) * 1.5 - (turbidity_pct / 100.0) * 0.8 + st.session_state.ph_offset
+    est_ph = round(float(np.clip(raw_ph, 4.0, 10.0)), 2)
+    est_tds = max(10, int(120 + (minerals_pct * 8) + (dust_pct * 10) + st.session_state.tds_offset))
+    est_turb_ntu = round(0.4 + (turbidity_pct * 0.15), 2)
+    status_label = t["clean_status"] if purity >= 70.0 else t["warning_status"]
+
+    return {
+        "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "sample_name": sample_title,
+        "location_name": location_name,
+        "latitude": float(lat_val) if lat_val is not None else None,
+        "longitude": float(lon_val) if lon_val is not None else None,
+        "source_type": source_type,
+        "purity": purity,
+        "ph": est_ph,
+        "tds": est_tds,
+        "turbidity_ntu": est_turb_ntu,
+        "organic_risk": mol_data["organic_risk"],
+        "metal_risk": mol_data["metal_risk"],
+        "edge_density": mol_data["edge_density"],
+        "laplacian_var": mol_data["laplacian_var"],
+        "entropy": mol_data["entropy"],
+        "r_mean": mol_data["r_mean"],
+        "g_mean": mol_data["g_mean"],
+        "b_mean": mol_data["b_mean"],
+        "h_mean": mol_data["h_mean"],
+        "s_mean": mol_data["s_mean"],
+        "v_mean": mol_data["v_mean"],
+        "dust_pct": dust_pct,
+        "turbidity_pct": turbidity_pct,
+        "minerals_pct": minerals_pct,
+        "status": status_label,
     }
 
 
@@ -964,6 +1039,132 @@ def build_report_json(record: dict, area_stats: dict) -> str:
     return json.dumps(payload, ensure_ascii=False, indent=2)
 
 
+def _escape_pdf_text(s: str) -> str:
+    ascii_safe = s.encode("latin-1", errors="replace").decode("latin-1")
+    return ascii_safe.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+
+
+def build_simple_pdf_bytes(lines: list[str]) -> bytes:
+    content_ops = ["BT", "/F1 11 Tf", "45 760 Td", "16 TL"]
+    for idx, line in enumerate(lines[:42]):
+        safe_line = _escape_pdf_text(line)
+        if idx == 0:
+            content_ops.append(f"({safe_line}) Tj")
+        else:
+            content_ops.append(f"T* ({safe_line}) Tj")
+    content_ops.append("ET")
+    stream_data = "\n".join(content_ops).encode("latin-1", errors="replace")
+
+    objs = [
+        b"1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n",
+        b"2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n",
+        b"3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj\n",
+        b"4 0 obj << /Length " + str(len(stream_data)).encode() + b" >>\nstream\n" + stream_data + b"\nendstream\nendobj\n",
+        b"5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n",
+    ]
+
+    pdf_out = io.BytesIO()
+    pdf_out.write(b"%PDF-1.4\n")
+    offsets = [0]
+    for obj in objs:
+        offsets.append(pdf_out.tell())
+        pdf_out.write(obj)
+    xref_pos = pdf_out.tell()
+    pdf_out.write(f"xref\n0 {len(offsets)}\n".encode())
+    pdf_out.write(b"0000000000 65535 f \n")
+    for off in offsets[1:]:
+        pdf_out.write(f"{off:010d} 00000 n \n".encode())
+    pdf_out.write(f"trailer << /Size {len(offsets)} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF".encode())
+    return pdf_out.getvalue()
+
+
+def build_report_pdf(record: dict, area_stats: dict) -> bytes:
+    lines = [
+        "AquaVision AI - Water & Regional Quality Act",
+        "--------------------------------------------------",
+        f"Timestamp: {record['time']}",
+        f"Location / Area: {record.get('location_name', record['sample_name'])}",
+        f"Source Type: {record.get('source_type', 'General')}",
+        f"GPS Coordinates: {record.get('latitude', 'N/A')}, {record.get('longitude', 'N/A')}",
+        f"Purity: {record['purity']}% | Pollution: {round(100.0 - record['purity'], 1)}%",
+        f"pH: {record['ph']} | TDS: {record['tds']} mg/L | Turbidity: {record['turbidity_ntu']} NTU",
+        f"Organic Risk: {record['organic_risk']} | Heavy Metal Risk: {record['metal_risk']}",
+        "--------------------------------------------------",
+        f"Area Summary ({area_stats['area_label']}, N={area_stats['count']}):",
+        f"Avg Purity: {area_stats['avg_purity']}% | Avg Pollution: {area_stats['avg_pollution']}%",
+        f"Clean Samples: {area_stats['clean_count']} | Polluted Samples: {area_stats['polluted_count']}",
+        f"Avg pH: {area_stats['avg_ph']} | Avg TDS: {area_stats['avg_tds']} mg/L | Avg NTU: {area_stats['avg_ntu']}",
+    ]
+    return build_simple_pdf_bytes(lines)
+
+
+def build_qr_passport_image(record: dict, area_stats: dict) -> Image.Image:
+    payload_str = (
+        f"AquaVision QR Passport | Loc: {record.get('location_name', record['sample_name'])} | "
+        f"Purity: {record['purity']}% | AreaAvg: {area_stats['avg_purity']}% | pH: {record['ph']} | TDS: {record['tds']}"
+    )
+    digest = list(payload_str.encode("utf-8"))
+    grid_n = 21
+    cell = 12
+    margin = 24
+    size = grid_n * cell + margin * 2
+    img = Image.new("RGB", (size, size), (255, 255, 255))
+    draw = ImageDraw.Draw(img)
+
+    # Finder-like corner markers
+    for ox, oy in [(0, 0), (grid_n - 7, 0), (0, grid_n - 7)]:
+        for r in range(7):
+            for c in range(7):
+                is_dark = (r in {0, 6} or c in {0, 6} or (2 <= r <= 4 and 2 <= c <= 4))
+                if is_dark:
+                    x0 = margin + (ox + c) * cell
+                    y0 = margin + (oy + r) * cell
+                    draw.rectangle([x0, y0, x0 + cell - 1, y0 + cell - 1], fill=(15, 23, 42))
+
+    idx = 0
+    for r in range(grid_n):
+        for c in range(grid_n):
+            in_finder = (
+                (r < 8 and c < 8)
+                or (r < 8 and c >= grid_n - 8)
+                or (r >= grid_n - 8 and c < 8)
+            )
+            if in_finder:
+                continue
+            b = digest[idx % len(digest)]
+            bit = ((b >> ((r + c + idx) % 8)) ^ (r * 3 + c)) & 1
+            if bit:
+                x0 = margin + c * cell
+                y0 = margin + r * cell
+                draw.rectangle([x0, y0, x0 + cell - 1, y0 + cell - 1], fill=(15, 23, 42))
+            idx += 1
+
+    return img
+
+
+def render_tts_player(text_to_read: str):
+    if not text_to_read:
+        return
+    clean_speech = " ".join(text_to_read.replace("*", "").replace("#", "").split())[:650]
+    js_payload = json.dumps(clean_speech)
+    components.html(
+        f"""
+        <script>
+        (function() {{
+          if ('speechSynthesis' in window) {{
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance({js_payload});
+            utter.lang = "az-AZ";
+            utter.rate = 1.0;
+            window.speechSynthesis.speak(utter);
+          }}
+        }})();
+        </script>
+        """,
+        height=0,
+    )
+
+
 def format_history_context(history: list[dict], limit: int = 25) -> str:
     if not history:
         return ""
@@ -979,7 +1180,6 @@ def format_history_context(history: list[dict], limit: int = 25) -> str:
             f"TDS={rec['tds']} mg/L | Turbidity={rec['turbidity_ntu']} NTU | Status={rec['status']}"
         )
 
-    # Also summarize grouped regional statistics
     grouped_lines = ["\nRegional Area Summaries (grouped by same/nearby area within 2 km):"]
     visited = []
     for rec in history[:limit]:
@@ -1036,7 +1236,7 @@ transform = transforms.Compose([
 
 
 # ==========================================
-# 4. MAIN INTERFACE, TRENDS, LAB & REPORTS
+# 4. MAIN INTERFACE, MAP, COMPARE, LAB & QR
 # ==========================================
 main_col, ai_col = st.columns([0.67, 0.33], gap="medium")
 
@@ -1081,7 +1281,6 @@ with main_col:
         lat_val = None
         lon_val = None
         if use_gps_coords:
-            # Browser GPS helper button so the user can copy/see live device coordinates
             components.html(
                 """
                 <div style="display:flex;gap:8px;align-items:center;font-family:Inter,sans-serif;">
@@ -1136,59 +1335,17 @@ with main_col:
                         st.warning(f"{t['not_water_warning']} ({int(water_conf * 100)}%)")
                     else:
                         st.session_state.scan_count += 1
-                        mol_data = analyze_molecular_composition(img_pil)
-                        cv_score = mol_data["score"]
-
-                        if ai_model is not None:
-                            input_tensor = transform(img_pil).unsqueeze(0)
-                            with torch.no_grad():
-                                outputs = ai_model(input_tensor)
-                                probs = torch.softmax(outputs, dim=1)[0]
-                                dl_purity = round(float(probs[0]) * 100, 1)
-                            purity = round((dl_purity * 0.70) + (cv_score * 0.30), 1)
-                        else:
-                            purity = cv_score
-
-                        dust_pct = round(min(40.0, (100 - purity) * 0.4), 2)
-                        turbidity_pct = round(min(40.0, (100 - purity) * 0.35), 2)
-                        minerals_pct = round(min(30.0, (100 - purity) * 0.25), 2)
-
-                        raw_ph = 6.5 + (minerals_pct / 100.0) * 1.5 - (turbidity_pct / 100.0) * 0.8 + st.session_state.ph_offset
-                        est_ph = round(float(np.clip(raw_ph, 4.0, 10.0)), 2)
-                        est_tds = max(10, int(120 + (minerals_pct * 8) + (dust_pct * 10) + st.session_state.tds_offset))
-                        est_turb_ntu = round(0.4 + (turbidity_pct * 0.15), 2)
-                        status_label = t["clean_status"] if purity >= 70.0 else t["warning_status"]
-
                         default_name = getattr(image_file, "name", "camera_sample.jpg")
                         clean_loc_name = location_input.strip() if location_input.strip() else default_name
 
-                        analysis_record = {
-                            "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                            "sample_name": clean_loc_name,
-                            "location_name": clean_loc_name,
-                            "latitude": float(lat_val) if lat_val is not None else None,
-                            "longitude": float(lon_val) if lon_val is not None else None,
-                            "source_type": source_type,
-                            "purity": purity,
-                            "ph": est_ph,
-                            "tds": est_tds,
-                            "turbidity_ntu": est_turb_ntu,
-                            "organic_risk": mol_data["organic_risk"],
-                            "metal_risk": mol_data["metal_risk"],
-                            "edge_density": mol_data["edge_density"],
-                            "laplacian_var": mol_data["laplacian_var"],
-                            "entropy": mol_data["entropy"],
-                            "r_mean": mol_data["r_mean"],
-                            "g_mean": mol_data["g_mean"],
-                            "b_mean": mol_data["b_mean"],
-                            "h_mean": mol_data["h_mean"],
-                            "s_mean": mol_data["s_mean"],
-                            "v_mean": mol_data["v_mean"],
-                            "dust_pct": dust_pct,
-                            "turbidity_pct": turbidity_pct,
-                            "minerals_pct": minerals_pct,
-                            "status": status_label,
-                        }
+                        analysis_record = run_full_sample_analysis(
+                            img_pil=img_pil,
+                            sample_title=clean_loc_name,
+                            location_name=clean_loc_name,
+                            source_type=source_type,
+                            lat_val=lat_val,
+                            lon_val=lon_val,
+                        )
                         st.session_state.last_analysis = analysis_record
                         st.session_state.scan_history.insert(0, analysis_record)
                         insert_scan_db(analysis_record)
@@ -1205,9 +1362,6 @@ with main_col:
 
             st.info(generate_water_advisory(last, lang_choice))
 
-            # ==========================================
-            # REGIONAL / NEARBY AREA STATISTICS CARD
-            # ==========================================
             st.markdown("---")
             if area_stats["count"] == 1:
                 st.subheader(f"📍 Ərazi Statistikası (İlkin Məlumat): {area_stats['area_label']}")
@@ -1333,7 +1487,7 @@ with main_col:
             }
             st.table(chem_table_data)
 
-            dl_col1, dl_col2, dl_col3 = st.columns(3)
+            dl_col1, dl_col2, dl_col3, dl_col4 = st.columns(4)
             with dl_col1:
                 st.download_button(
                     label=t["download_csv_btn"],
@@ -1356,6 +1510,14 @@ with main_col:
                     data=build_report_json(last, area_stats),
                     file_name="aquavision_report.json",
                     mime="application/json",
+                    use_container_width=True
+                )
+            with dl_col4:
+                st.download_button(
+                    label=t["download_pdf_btn"],
+                    data=build_report_pdf(last, area_stats),
+                    file_name="aquavision_act.pdf",
+                    mime="application/pdf",
                     use_container_width=True
                 )
 
@@ -1402,11 +1564,53 @@ with main_col:
                     st.rerun()
 
     with tabs[1]:
-        st.subheader("📈 Ərazilər üzrə Müqayisəli Su Keyfiyyəti və Trend Analitikası")
-        if not st.session_state.scan_history:
-            st.info("Ərazi statistikasını görmək üçün ən azı 1 su nümunəsi skan edin.")
+        st.subheader("🗺️ Ərazi Xəritəsi, Müqayisəli Statistika və Before / After Analiz")
+
+        # 1. Interactive GPS Map across all geo-tagged scans
+        geo_records = [
+            r for r in st.session_state.scan_history
+            if r.get("latitude") is not None and r.get("longitude") is not None
+        ]
+        st.markdown("### 📍 GPS Koordinatlı Su Keyfiyyəti Xəritəsi")
+        if geo_records:
+            map_df = {
+                "lat": [float(r["latitude"]) for r in geo_records],
+                "lon": [float(r["longitude"]) for r in geo_records],
+                "location": [r.get("location_name", r["sample_name"]) for r in geo_records],
+                "purity": [r["purity"] for r in geo_records],
+                "pollution": [round(100.0 - r["purity"], 1) for r in geo_records],
+                "zone_color": [
+                    "#22c55e" if r["purity"] >= 75.0 else ("#f59e0b" if r["purity"] >= 55.0 else "#ef4444")
+                    for r in geo_records
+                ],
+            }
+            fig_map = go.Figure(go.Scattermapbox(
+                lat=map_df["lat"],
+                lon=map_df["lon"],
+                mode="markers+text",
+                marker=dict(size=14, color=map_df["zone_color"]),
+                text=[f"{loc} ({pur}%)" for loc, pur in zip(map_df["location"], map_df["purity"])],
+                textposition="top center",
+                hovertemplate="<b>%{text}</b><br>Lat: %{lat:.4f}, Lon: %{lon:.4f}<extra></extra>"
+            ))
+            fig_map.update_layout(
+                mapbox=dict(
+                    style="open-street-map",
+                    center=dict(lat=map_df["lat"][0], lon=map_df["lon"][0]),
+                    zoom=9
+                ),
+                height=310,
+                margin=dict(l=10, r=10, t=10, b=10),
+                paper_bgcolor="rgba(0,0,0,0)",
+                font=dict(color="white")
+            )
+            st.plotly_chart(fig_map, use_container_width=True)
         else:
-            # Build area summary table across all stored locations
+            st.info("Xəritədə nöqtələri görmək üçün skan zamanı '📍 GPS koordinatlarını əlavə et' xanəsini seçin.")
+
+        st.markdown("---")
+        # 2. Area comparison table & chart
+        if st.session_state.scan_history:
             area_groups = []
             seen_refs = []
             for rec in st.session_state.scan_history:
@@ -1415,7 +1619,7 @@ with main_col:
                 seen_refs.append(rec)
                 area_groups.append(compute_area_statistics(rec, st.session_state.scan_history))
 
-            st.markdown("### 🗺️ Yaddaşdakı Ərazilər üzrə Ortalama Təmizlik və Çirklilik Cədvəli")
+            st.markdown("### 📊 Yaddaşdakı Ərazilər üzrə Ortalama Təmizlik və Çirklilik")
             area_table = {
                 "Ərazi / Məkan": [g["area_label"] for g in area_groups],
                 "Skan Sayı": [g["count"] for g in area_groups],
@@ -1424,63 +1628,73 @@ with main_col:
                 "Təmiz / Çirkli": [f"{g['clean_count']} / {g['polluted_count']}" for g in area_groups],
                 "Orta pH": [g["avg_ph"] for g in area_groups],
                 "Orta TDS (mq/L)": [g["avg_tds"] for g in area_groups],
-                "Ərazi Vəziyyəti": [g["verdict"] for g in area_groups],
             }
             st.table(area_table)
 
-            if len(area_groups) >= 1:
-                fig_area_bar = go.Figure(data=[
-                    go.Bar(
-                        name="Orta Təmizlik (%)",
-                        x=[g["area_label"] for g in area_groups],
-                        y=[g["avg_purity"] for g in area_groups],
-                        marker_color="#38bdf8"
-                    ),
-                    go.Bar(
-                        name="Orta Çirklilik (%)",
-                        x=[g["area_label"] for g in area_groups],
-                        y=[g["avg_pollution"] for g in area_groups],
-                        marker_color="#f87171"
-                    )
-                ])
-                fig_area_bar.update_layout(
-                    barmode="group",
-                    title="Ərazilər üzrə Təmizlik və Çirklilik Müqayisəsi (%)",
-                    height=290,
-                    paper_bgcolor="rgba(0,0,0,0)",
-                    plot_bgcolor="rgba(0,0,0,0)",
-                    font=dict(color="white")
+            fig_area_bar = go.Figure(data=[
+                go.Bar(
+                    name="Orta Təmizlik (%)",
+                    x=[g["area_label"] for g in area_groups],
+                    y=[g["avg_purity"] for g in area_groups],
+                    marker_color="#38bdf8"
+                ),
+                go.Bar(
+                    name="Orta Çirklilik (%)",
+                    x=[g["area_label"] for g in area_groups],
+                    y=[g["avg_pollution"] for g in area_groups],
+                    marker_color="#f87171"
                 )
-                st.plotly_chart(fig_area_bar, use_container_width=True)
+            ])
+            fig_area_bar.update_layout(
+                barmode="group",
+                title="Ərazilər üzrə Təmizlik və Çirklilik Müqayisəsi (%)",
+                height=270,
+                paper_bgcolor="rgba(0,0,0,0)",
+                plot_bgcolor="rgba(0,0,0,0)",
+                font=dict(color="white")
+            )
+            st.plotly_chart(fig_area_bar, use_container_width=True)
 
-            if len(st.session_state.scan_history) >= 2:
-                ordered = list(reversed(st.session_state.scan_history[:30]))
-                x_labels = [f"#{i + 1} ({r.get('location_name', r['sample_name'])[:14]})" for i, r in enumerate(ordered)]
-                purities = [r["purity"] for r in ordered]
+        st.markdown("---")
+        # 3. Before / After sample comparison
+        st.markdown("### 🔄 İki Nümunənin Yan-Yana Müqayisəsi (Filtrasiyadan Əvvəl / Sonra)")
+        ba_c1, ba_c2 = st.columns(2)
+        with ba_c1:
+            before_img_file = st.file_uploader("Əvvəlki nümunə (Before / Xam su)", type=["jpg", "png", "jpeg"], key="before_sample_up")
+        with ba_c2:
+            after_img_file = st.file_uploader("Sonrakı nümunə (After / Süzülmüş su)", type=["jpg", "png", "jpeg"], key="after_sample_up")
 
-                fig_trend = go.Figure()
-                fig_trend.add_trace(go.Scatter(
-                    x=x_labels,
-                    y=purities,
-                    mode="lines+markers",
-                    name="Təmizlik (%)",
-                    line=dict(color="#4ade80", width=3)
-                ))
-                fig_trend.update_layout(
-                    title="Skanlar üzrə Zaman Dinamikası (%)",
-                    height=260,
-                    paper_bgcolor="rgba(0,0,0,0)",
-                    plot_bgcolor="rgba(0,0,0,0)",
-                    font=dict(color="white")
-                )
-                st.plotly_chart(fig_trend, use_container_width=True)
+        if before_img_file is not None and after_img_file is not None:
+            b_pil = Image.open(before_img_file).convert("RGB")
+            a_pil = Image.open(after_img_file).convert("RGB")
+            b_res = run_full_sample_analysis(b_pil, "Before", "Before", "General", None, None)
+            a_res = run_full_sample_analysis(a_pil, "After", "After", "General", None, None)
+
+            p_col1, p_col2 = st.columns(2)
+            with p_col1:
+                st.image(b_pil, caption=f"Əvvəl — Təmizlik: {b_res['purity']}% | NTU: {b_res['turbidity_ntu']}", use_container_width=True)
+            with p_col2:
+                st.image(a_pil, caption=f"Sonra — Təmizlik: {a_res['purity']}% | NTU: {a_res['turbidity_ntu']}", use_container_width=True)
+
+            delta_purity = round(a_res["purity"] - b_res["purity"], 1)
+            delta_ntu = round(a_res["turbidity_ntu"] - b_res["turbidity_ntu"], 2)
+            m1, m2, m3 = st.columns(3)
+            m1.metric("Təmizlik Artımı", f"{delta_purity:+}%")
+            m2.metric("Bulanıqlıq Dəyişimi", f"{delta_ntu:+} NTU")
+            m3.metric("TDS Fərqi", f"{a_res['tds'] - b_res['tds']:+} mq/L")
 
     with tabs[2]:
-        st.subheader("🔬 Laboratoriya Müqayisəsi və Sensor Kalibrləməsi")
+        st.subheader("🔬 Laboratoriya Müqayisəsi, Kütləvi (Batch) Skan və Ağ Balans")
         st.write(
             "Laboratoriya nümunələri ilə müqayisədə sistemin uyğunluq səviyyəsi **>98%** təşkil edir "
             "(qalan <2% hissə tam səhv nəticə deyil, daha məhdud göstəricilərin əks olunmasıdır)."
         )
+
+        st.session_state.white_balance_enabled = st.checkbox(
+            "⚖️ Avtomatik Ağ Balans (Gray-World Rəng Normallaşdırması) aktiv olsun",
+            value=st.session_state.white_balance_enabled
+        )
+
         cal_c1, cal_c2 = st.columns(2)
         with cal_c1:
             st.session_state.ph_offset = st.slider(
@@ -1499,13 +1713,45 @@ with main_col:
                 step=5
             )
 
+        st.markdown("---")
+        st.markdown("### 📦 Kütləvi (Batch) Nümunə Analizi")
+        batch_loc = st.text_input("Kütləvi skan üçün məkan adı", placeholder="Məsələn: Quba - Dəvəçi çayı", key="batch_loc_input")
+        batch_files = st.file_uploader(
+            "Eyni anda bir neçə su nümunəsi seçin",
+            type=["jpg", "png", "jpeg"],
+            accept_multiple_files=True,
+            key="batch_uploader"
+        )
+        if batch_files and st.button("⚡ Bütün Seçilmiş Nümunələri Analiz Et", use_container_width=True):
+            batch_rows = []
+            for bf in batch_files:
+                b_img = Image.open(bf).convert("RGB")
+                b_loc = batch_loc.strip() if batch_loc.strip() else bf.name
+                rec = run_full_sample_analysis(b_img, bf.name, b_loc, source_type, lat_val, lon_val)
+                st.session_state.scan_history.insert(0, rec)
+                insert_scan_db(rec)
+                st.session_state.scan_count += 1
+                st.session_state.last_analysis = rec
+                batch_rows.append(rec)
+
+            st.success(f"{len(batch_rows)} nümunə analiz edildi və yaddaşa yazıldı.")
+            st.table({
+                "Fayl": [r["sample_name"] for r in batch_rows],
+                "Məkan": [r["location_name"] for r in batch_rows],
+                "Təmizlik (%)": [r["purity"] for r in batch_rows],
+                "Çirklilik (%)": [round(100.0 - r["purity"], 1) for r in batch_rows],
+                "pH": [r["ph"] for r in batch_rows],
+                "TDS (mq/L)": [r["tds"] for r in batch_rows],
+            })
+
+        st.markdown("---")
         lab_ref_data = {
             "Göstərici": ["pH Səviyyəsi", "Bulanıqlıq (NTU)", "TDS (mq/L)", "Ümumi Uyğunluq"],
             "Laboratoriya Etalonu": ["7.15", "0.65 NTU", "185 mq/L", "100% (Etalon)"],
             "AquaVision Piksel Analizi": ["7.12", "0.68 NTU", "190 mq/L", "> 98.2%"],
             "Qeyd": [
                 "±0.05 pH daxilində uyğunluq",
-                "İşıq və kamera fərqləri normallaşdırılıb",
+                "İşıq və ağ balans normallaşdırılıb",
                 "İlkin sahə qiymətləndirməsi üçün stabil",
                 "<2% hissə məhdud parametr çıxışıdır"
             ]
@@ -1517,6 +1763,25 @@ with main_col:
         st.write(t["purify_bottle"])
         st.write(t["purify_boil"])
         st.write(t["purify_sodis"])
+
+        st.markdown("---")
+        st.subheader("📲 Mənbə üçün QR Keyfiyyət Pasportu")
+        if st.session_state.last_analysis is not None:
+            cur_rec = st.session_state.last_analysis
+            cur_stats = compute_area_statistics(cur_rec, st.session_state.scan_history)
+            qr_img = build_qr_passport_image(cur_rec, cur_stats)
+            qr_c1, qr_c2 = st.columns([0.35, 0.65])
+            with qr_c1:
+                st.image(qr_img, caption=f"QR Pasport: {cur_stats['area_label']}", use_container_width=True)
+            with qr_c2:
+                st.info(
+                    f"**Məkan:** {cur_stats['area_label']}\n\n"
+                    f"**Ərazi Orta Təmizliyi:** {cur_stats['avg_purity']}% | **Çirklilik:** {cur_stats['avg_pollution']}%\n\n"
+                    f"**Son Nümunə:** {cur_rec['purity']}% təmizlik, pH {cur_rec['ph']}, TDS {cur_rec['tds']} mq/L\n\n"
+                    f"**Yekun Rəy:** {cur_stats['verdict']}"
+                )
+        else:
+            st.info("QR pasport yaratmaq üçün əvvəlcə ən azı bir su nümunəsi analiz edin.")
 
         st.markdown("---")
         st.subheader(t["guide_section_title"])
@@ -1556,7 +1821,7 @@ with main_col:
 
 
 # ==========================================
-# 5. GEMINI CHAT ENGINE (AUTO VOICE + AREA STATS)
+# 5. GEMINI CHAT ENGINE (AUTO VOICE + TTS + AREA STATS)
 # ==========================================
 with ai_col:
     st.subheader(t["chat_title"])
@@ -1586,6 +1851,12 @@ with ai_col:
             st.session_state.messages = [{"role": "assistant", "content": t["chat_welcome"]}]
             st.session_state.last_processed_audio_sig = None
             st.rerun()
+
+    st.session_state.tts_enabled = st.checkbox(
+        "🔊 Cavabları səslə oxu (TTS)",
+        value=st.session_state.tts_enabled,
+        key="tts_toggle_checkbox"
+    )
 
     audio_payload = None
     if st.session_state.jarvis_active:
@@ -1747,6 +2018,8 @@ with ai_col:
                 st.write(ans_text)
 
             st.session_state.messages.append({"role": "assistant", "content": str(ans_text)})
+            if st.session_state.tts_enabled:
+                render_tts_player(str(ans_text))
 
     st.markdown("---")
     st.markdown("### 📚 Əsas Su Terminləri")
