@@ -2269,4 +2269,8 @@ with ai_col:
     st.markdown("---")
     st.markdown("### 📚 Əsas Su Terminləri")
     with st.expander("1. pH Dərəcəsi", expanded=False):
-        st.caption("Suyun
+        st.caption("Suyun turşuluq və ya qələvilik dərəcəsi (6.5 - 8.5).")
+    with st.expander("2. TDS (Minerallaşma)", expanded=False):
+        st.caption("Suda həll olmuş duzlar (< 500 ppm).")
+    with st.expander("3. Bulanıqlıq (NTU)", expanded=False):
+        st.caption("Çöküntü tutqunluğu (< 1.0 NTU).")
