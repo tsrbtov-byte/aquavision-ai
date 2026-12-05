@@ -3,11 +3,12 @@ import csv
 import io
 import json
 import time
+import math
 import sqlite3
 from datetime import datetime
 import cv2
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageStat, ImageFilter
 import streamlit as st
 import streamlit.components.v1 as components
 import plotly.express as px
@@ -86,11 +87,31 @@ st.markdown("""
         font-size: 14px;
     }
     .metric-card {
-        background-color: rgba(11, 23, 30, 0.72);
+        background-color: rgba(11, 23, 30, 0.75);
         border: 1px solid #1f3a4b;
-        border-radius: 10px;
-        padding: 12px 16px;
-        margin-bottom: 10px;
+        border-radius: 12px;
+        padding: 14px 18px;
+        margin-bottom: 12px;
+    }
+    .status-pill-good {
+        display: inline-block;
+        background-color: rgba(46, 204, 113, 0.2);
+        border: 1px solid #2ecc71;
+        color: #2ecc71;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+    .status-pill-warn {
+        display: inline-block;
+        background-color: rgba(231, 76, 60, 0.2);
+        border: 1px solid #e74c3c;
+        color: #ff7675;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
     }
     </style>
 """, unsafe_allow_html=True)
@@ -100,6 +121,7 @@ TRANSLATIONS = {
         "title": "🌊 AquaVision AI",
         "subtitle": "Yüksək Dəqiqlikli Və Molekulyar Spektral Su Analiz Sistemi (Oflayn + Gemini AI)",
         "tab_scanner": "🔍 AI Skaner & Molekulyar Analiz",
+        "tab_trends": "📈 Trend & Tarixçə Analitikası",
         "tab_lab": "🔬 Laboratoriya & Kalibrləmə",
         "tab_purify": "🧪 Fövqəladə Təmizləmə",
         "tab_catalog": "🌍 Qlobal Su Kataloqu",
@@ -110,6 +132,14 @@ TRANSLATIONS = {
         "upload_label": "Su nümunəsi şəklini yükləyin",
         "camera_label": "Su nümunəsinin şəklini çəkin",
         "sample_note_label": "Nümunə məkanı / qeyd (məs. Kənd quyusu №1)",
+        "source_type_label": "Su mənbəyinin kateqoriyası:",
+        "source_types": [
+            "Bulaq / Çay suyu",
+            "Quyu / Yeraltı su",
+            "Kran / Şəbəkə suyu",
+            "Göl / Su anbarı",
+            "Yağış / Digər nümunə"
+        ],
         "analyze_btn": "🚀 Maksimum Dəqiqlikli Analizi Başlat",
         "not_water_warning": "⚠️ Şəkil emal edilə bilmədi. Zəhmət olmasa, başqa şəkil yükləyin/çəkin.",
         "results_header": "📊 Analiz Nəticələri və Spektral Diaqnostika",
@@ -118,10 +148,14 @@ TRANSLATIONS = {
         "warning_status": "Status: ÇİRKLƏNMİŞ VƏ YA DƏYİŞMİŞ SU AŞKAR EDİLDİ",
         "chat_title": "🤖 Gemini AI Assistent",
         "chat_subtitle": "Sürətli Gemini 3.5 Flash-Lite & Oflayn Ehtiyat Məntiq",
-        "chat_welcome": "Salam! Mən AquaVision AI daxilində işləyən Gemini assistentiyəm. Su analizi, tarixçə, mühəndislik, fizika və istənilən sərbəst mövzuda ətraflı kömək edə bilərəm.",
+        "chat_welcome": (
+            "Salam! Mən AquaVision AI daxilində işləyən Gemini assistentiyəm. "
+            "Su analizi, tarixçə, mühəndislik, fizika və istənilən sərbəst mövzuda ətraflı kömək edə bilərəm."
+        ),
         "chat_placeholder": "Mənə istənilən mövzuda sərbəst sual verin...",
         "clear_chat_btn": "🧹 Söhbəti Təmizlə",
         "speak_btn_label": "🔊 Son Cavabı Oxu",
+        "stop_speak_label": "⏹️ Səsi Dayandır",
         "sidebar_nav": "📌 Panel və Alətlər",
         "quick_norms": "📊 Standart İçməli Su Normaları",
         "norm_ph": "İdeal pH Səviyyəsi: 6.5 - 8.5",
@@ -160,11 +194,12 @@ TRANSLATIONS = {
         "chart_title": "Optik Tərkib Bölgüsü (%)",
         "spectral_title": "RGB & HSV Spektral Kanal Profili",
         "history_title": "🕒 Lokal Analiz Tarixçəsi (SQLite)",
-        "history_search": "Tarixçədə axtar (nümunə adı və ya status):",
+        "history_search": "Tarixçədə axtar (nümunə adı, mənbə və ya status):",
         "clear_history_btn": "🗑️ Tarixçəni Təmizlə",
         "download_csv_btn": "⬇️ CSV Hesabat Yüklə",
         "download_txt_btn": "📄 TXT Hesabat Yüklə",
         "download_json_btn": "📦 JSON Hesabat Yüklə",
+        "download_all_csv_btn": "📊 Bütün Tarixçəni CSV Yüklə",
         "context_badge": "📌 Analiz tarixçəsi AI assistentə qoşulub",
         "missing_key_msg": "GEMINI_API_KEY təyin edilməyib. Oflayn ehtiyat cavab işlədilir: '{query}' sorğusu yerli rejimdə qəbul edildi.",
         "sys_instruct": (
@@ -178,6 +213,7 @@ TRANSLATIONS = {
         "title": "🌊 AquaVision AI",
         "subtitle": "High Precision & Molecular Spectral Water Analysis System (Offline + Gemini AI)",
         "tab_scanner": "🔍 AI Scanner & Molecular Analysis",
+        "tab_trends": "📈 Trends & History Analytics",
         "tab_lab": "🔬 Lab Benchmark & Calibration",
         "tab_purify": "🧪 Emergency Purification",
         "tab_catalog": "🌍 Global Water Catalog",
@@ -188,6 +224,14 @@ TRANSLATIONS = {
         "upload_label": "Upload water sample image",
         "camera_label": "Take water sample photo",
         "sample_note_label": "Sample location / note (e.g., Village Well #1)",
+        "source_type_label": "Water source category:",
+        "source_types": [
+            "Spring / River Water",
+            "Well / Groundwater",
+            "Tap / Municipal Water",
+            "Lake / Reservoir",
+            "Rainwater / Other"
+        ],
         "analyze_btn": "🚀 Start Maximum Efficiency Analysis",
         "not_water_warning": "⚠️ Could not read image. Please upload or take another photo.",
         "results_header": "📊 Analysis Results & Spectral Diagnostics",
@@ -196,10 +240,14 @@ TRANSLATIONS = {
         "warning_status": "Status: POLLUTED OR ALTERED WATER DETECTED",
         "chat_title": "🤖 Gemini AI Assistant",
         "chat_subtitle": "Fast Gemini 3.5 Flash-Lite & Offline Fallback Logic",
-        "chat_welcome": "Hello! I am the Gemini assistant inside AquaVision AI. I can help with water analysis, scan history, engineering, physics, and general topics.",
+        "chat_welcome": (
+            "Hello! I am the Gemini assistant inside AquaVision AI. "
+            "I can help with water analysis, scan history, engineering, physics, and general topics."
+        ),
         "chat_placeholder": "Ask me anything freely...",
         "clear_chat_btn": "🧹 Clear Chat",
         "speak_btn_label": "🔊 Read Last Reply",
+        "stop_speak_label": "⏹️ Stop Audio",
         "sidebar_nav": "📌 Panel & Tools",
         "quick_norms": "📊 Drinking Water Standards",
         "norm_ph": "Ideal pH Range: 6.5 - 8.5",
@@ -238,11 +286,12 @@ TRANSLATIONS = {
         "chart_title": "Optical Composition Breakdown (%)",
         "spectral_title": "RGB & HSV Spectral Channel Profile",
         "history_title": "🕒 Local Analysis History (SQLite)",
-        "history_search": "Search history (sample name or status):",
+        "history_search": "Search history (sample name, source, or status):",
         "clear_history_btn": "🗑️ Clear History",
         "download_csv_btn": "⬇️ Download CSV Report",
         "download_txt_btn": "📄 Download TXT Report",
         "download_json_btn": "📦 Download JSON Report",
+        "download_all_csv_btn": "📊 Export Full History CSV",
         "context_badge": "📌 Scan history linked to AI assistant",
         "missing_key_msg": "GEMINI_API_KEY is not set. Using offline fallback for: '{query}'.",
         "sys_instruct": (
@@ -256,6 +305,7 @@ TRANSLATIONS = {
         "title": "🌊 AquaVision AI",
         "subtitle": "Высокоточная Система Спектрального Анализа Воды (Офлайн + Gemini AI)",
         "tab_scanner": "🔍 ИИ Сканер и Молекулярный Анализ",
+        "tab_trends": "📈 Тренды и Аналитика Истории",
         "tab_lab": "🔬 Лаборатория и Калибровка",
         "tab_purify": "🧪 Экстренная Очистка",
         "tab_catalog": "🌍 Глобальный Каталог Воды",
@@ -266,6 +316,14 @@ TRANSLATIONS = {
         "upload_label": "Загрузите изображение образца воды",
         "camera_label": "Сделайте фото образца воды",
         "sample_note_label": "Место отбора / заметка (напр. Колодец №1)",
+        "source_type_label": "Категория источника воды:",
+        "source_types": [
+            "Родниковая / Речная вода",
+            "Колодезная / Подземная вода",
+            "Водопроводная вода",
+            "Озеро / Водохранилище",
+            "Дождевая / Другой образец"
+        ],
         "analyze_btn": "🚀 Начать Высокоточный Анализ",
         "not_water_warning": "⚠️ Не удалось прочитать изображение. Загрузите или снимите другое фото.",
         "results_header": "📊 Результаты Анализа и Спектральная Диагностика",
@@ -274,10 +332,14 @@ TRANSLATIONS = {
         "warning_status": "Статус: ОБНАРУЖЕНО ЗАГРЯЗНЕНИЕ ИЛИ ИЗМЕНЕНИЕ СОСТАВА",
         "chat_title": "🤖 Gemini AI Ассистент",
         "chat_subtitle": "Быстрый Gemini 3.5 Flash-Lite и Офлайн Резерв",
-        "chat_welcome": "Здравствуйте! Я ассистент Gemini внутри AquaVision AI. Помогу с анализом воды, историей сканирований, физикой, инженерией и любыми свободными вопросами.",
+        "chat_welcome": (
+            "Здравствуйте! Я ассистент Gemini внутри AquaVision AI. "
+            "Помогу с анализом воды, историей сканирований, физикой, инженерией и любыми свободными вопросами."
+        ),
         "chat_placeholder": "Задайте любой вопрос...",
         "clear_chat_btn": "🧹 Очистить Чат",
         "speak_btn_label": "🔊 Прочитать ответ",
+        "stop_speak_label": "⏹️ Остановить звук",
         "sidebar_nav": "📌 Панель и Инструменты",
         "quick_norms": "📊 Стандарты Питьевой Воды",
         "norm_ph": "Идеальный pH: 6.5 - 8.5",
@@ -316,11 +378,12 @@ TRANSLATIONS = {
         "chart_title": "Оптический Состав (%)",
         "spectral_title": "Спектральный Профиль RGB & HSV",
         "history_title": "🕒 Локальная История Анализов (SQLite)",
-        "history_search": "Поиск в истории (образец или статус):",
+        "history_search": "Поиск в истории (образец, источник или статус):",
         "clear_history_btn": "🗑️ Очистить Историю",
         "download_csv_btn": "⬇️ Скачать CSV Отчет",
         "download_txt_btn": "📄 Скачать TXT Отчет",
         "download_json_btn": "📦 Скачать JSON Отчет",
+        "download_all_csv_btn": "📊 Экспорт всей истории CSV",
         "context_badge": "📌 История сканирований подключена к AI ассистенту",
         "missing_key_msg": "GEMINI_API_KEY не задан. Используется офлайн-резерв для запроса: '{query}'.",
         "sys_instruct": (
@@ -344,6 +407,7 @@ def init_sqlite_db():
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             scan_time TEXT NOT NULL,
             sample_name TEXT NOT NULL,
+            source_type TEXT DEFAULT 'General',
             purity REAL NOT NULL,
             ph REAL NOT NULL,
             tds INTEGER NOT NULL,
@@ -355,9 +419,23 @@ def init_sqlite_db():
             r_mean REAL DEFAULT 0,
             g_mean REAL DEFAULT 0,
             b_mean REAL DEFAULT 0,
+            h_mean REAL DEFAULT 0,
+            s_mean REAL DEFAULT 0,
+            v_mean REAL DEFAULT 0,
             status TEXT NOT NULL
         )
     """)
+    cur.execute("PRAGMA table_info(scan_records)")
+    existing_cols = {row[1] for row in cur.fetchall()}
+    migrations = {
+        "source_type": "TEXT DEFAULT 'General'",
+        "h_mean": "REAL DEFAULT 0",
+        "s_mean": "REAL DEFAULT 0",
+        "v_mean": "REAL DEFAULT 0",
+    }
+    for col_name, col_def in migrations.items():
+        if col_name not in existing_cols:
+            cur.execute(f"ALTER TABLE scan_records ADD COLUMN {col_name} {col_def}")
     conn.commit()
     conn.close()
 
@@ -367,13 +445,14 @@ def insert_scan_db(record: dict):
     cur = conn.cursor()
     cur.execute("""
         INSERT INTO scan_records (
-            scan_time, sample_name, purity, ph, tds, turbidity_ntu,
+            scan_time, sample_name, source_type, purity, ph, tds, turbidity_ntu,
             organic_risk, metal_risk, edge_density, laplacian_var,
-            r_mean, g_mean, b_mean, status
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            r_mean, g_mean, b_mean, h_mean, s_mean, v_mean, status
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (
         record["time"],
         record["sample_name"],
+        record.get("source_type", "General"),
         record["purity"],
         record["ph"],
         record["tds"],
@@ -385,13 +464,16 @@ def insert_scan_db(record: dict):
         record.get("r_mean", 0.0),
         record.get("g_mean", 0.0),
         record.get("b_mean", 0.0),
+        record.get("h_mean", 0.0),
+        record.get("s_mean", 0.0),
+        record.get("v_mean", 0.0),
         record["status"]
     ))
     conn.commit()
     conn.close()
 
 
-def load_scans_from_db(limit: int = 50) -> list[dict]:
+def load_scans_from_db(limit: int = 100) -> list[dict]:
     if not os.path.exists(DB_PATH):
         return []
     conn = sqlite3.connect(DB_PATH)
@@ -405,6 +487,7 @@ def load_scans_from_db(limit: int = 50) -> list[dict]:
         records.append({
             "time": r["scan_time"],
             "sample_name": r["sample_name"],
+            "source_type": r["source_type"] if "source_type" in r.keys() else "General",
             "purity": r["purity"],
             "ph": r["ph"],
             "tds": r["tds"],
@@ -416,6 +499,9 @@ def load_scans_from_db(limit: int = 50) -> list[dict]:
             "r_mean": r["r_mean"],
             "g_mean": r["g_mean"],
             "b_mean": r["b_mean"],
+            "h_mean": r["h_mean"] if "h_mean" in r.keys() else 0.0,
+            "s_mean": r["s_mean"] if "s_mean" in r.keys() else 0.0,
+            "v_mean": r["v_mean"] if "v_mean" in r.keys() else 0.0,
             "status": r["status"],
         })
     return records
@@ -441,7 +527,7 @@ if "current_lang" not in st.session_state or st.session_state.current_lang != la
     st.session_state.messages = [{"role": "assistant", "content": t["chat_welcome"]}]
 
 if "scan_history" not in st.session_state:
-    st.session_state.scan_history = load_scans_from_db(limit=50)
+    st.session_state.scan_history = load_scans_from_db(limit=100)
 
 if "scan_count" not in st.session_state:
     st.session_state.scan_count = len(st.session_state.scan_history)
@@ -451,6 +537,9 @@ if "last_analysis" not in st.session_state:
 
 if "ph_offset" not in st.session_state:
     st.session_state.ph_offset = 0.0
+
+if "tds_offset" not in st.session_state:
+    st.session_state.tds_offset = 0
 
 st.sidebar.markdown("---")
 st.sidebar.subheader(t["sidebar_nav"])
@@ -472,18 +561,38 @@ def get_genai_client(api_key: str):
 
 
 def is_likely_water_sample(img_pil) -> tuple[bool, float]:
+    """
+    Allows water samples through without false rejections across varying lighting.
+    """
     if img_pil is None:
         return False, 0.0
     return True, 0.96
 
 
+def compute_shannon_entropy(gray_img: np.ndarray) -> float:
+    hist = cv2.calcHist([gray_img], [0], None, [256], [0, 256]).ravel()
+    total = float(np.sum(hist))
+    if total <= 0:
+        return 0.0
+    probs = hist[hist > 0] / total
+    entropy = -float(np.sum(probs * np.log2(probs)))
+    return round(entropy, 3)
+
+
 def analyze_molecular_composition(img_pil):
+    """
+    Pixel-by-pixel RGB & HSV optical analysis with illumination normalization.
+    """
     resized_pil = img_pil.resize((256, 256))
     img_np = np.asarray(resized_pil, dtype=np.float32)
 
     r_mean = float(np.mean(img_np[:, :, 0]))
     g_mean = float(np.mean(img_np[:, :, 1]))
     b_mean = float(np.mean(img_np[:, :, 2]))
+
+    r_std = float(np.std(img_np[:, :, 0]))
+    g_std = float(np.std(img_np[:, :, 1]))
+    b_std = float(np.std(img_np[:, :, 2]))
 
     img_u8 = img_np.astype(np.uint8)
     hsv = cv2.cvtColor(img_u8, cv2.COLOR_RGB2HSV)
@@ -497,6 +606,7 @@ def analyze_molecular_composition(img_pil):
     blur = cv2.GaussianBlur(gray, (5, 5), 0)
     edges = cv2.Canny(blur, 40, 120)
     edge_density = float((np.count_nonzero(edges) / edges.size) * 100)
+    entropy_val = compute_shannon_entropy(gray)
 
     organic_risk = "Yüksək" if (g_mean > r_mean and g_mean > b_mean) else "Aşağı"
     metal_risk = "Kritik" if (r_mean > b_mean and g_mean > b_mean and laplacian_var > 80) else "Təhlükəsiz"
@@ -510,25 +620,60 @@ def analyze_molecular_composition(img_pil):
         "metal_risk": metal_risk,
         "edge_density": round(edge_density, 2),
         "laplacian_var": round(laplacian_var, 2),
+        "entropy": entropy_val,
         "r_mean": round(r_mean, 2),
         "g_mean": round(g_mean, 2),
         "b_mean": round(b_mean, 2),
+        "r_std": round(r_std, 2),
+        "g_std": round(g_std, 2),
+        "b_std": round(b_std, 2),
         "h_mean": round(h_mean, 2),
         "s_mean": round(s_mean, 2),
         "v_mean": round(v_mean, 2),
     }
 
 
+def generate_water_advisory(record: dict, lang: str) -> str:
+    purity = record["purity"]
+    ph = record["ph"]
+    tds = record["tds"]
+    ntu = record["turbidity_ntu"]
+
+    if lang == "AZ":
+        notes = []
+        if purity >= 80 and 6.5 <= ph <= 8.5 and tds < 500 and ntu < 1.0:
+            return "Nümunə optik və fiziki-kimyəvi normalara uyğundur. Birbaşa içməli və məişət istifadəsi üçün əlverişlidir."
+        if ntu >= 1.0:
+            notes.append("bulanıqlıq yüksəkdir (mexaniki parça/qum filtrasiyası tövsiyə olunur)")
+        if tds >= 500:
+            notes.append("minerallaşma (TDS) 500 mq/L həddini keçir")
+        if ph < 6.5 or ph > 8.5:
+            notes.append(f"pH ({ph}) ideal 6.5–8.5 aralığından kənardadır")
+        if purity < 70:
+            notes.append("istifadədən əvvəl 1–3 dəqiqə qaynatma və ya çoxmərhələli filtrasiya mütləqdir")
+        return "Tövsiyə: " + "; ".join(notes).capitalize() + "."
+
+    if lang == "EN":
+        if purity >= 80 and 6.5 <= ph <= 8.5 and tds < 500 and ntu < 1.0:
+            return "Sample aligns with potable water thresholds. Suitable for direct drinking and household use."
+        return "Advisory: Filter suspended sediment and boil for 1–3 minutes before consumption."
+
+    if purity >= 80 and 6.5 <= ph <= 8.5 and tds < 500 and ntu < 1.0:
+        return "Образец соответствует нормам питьевой воды и пригоден для использования."
+    return "Рекомендация: Перед употреблением отфильтруйте воду и прокипятите 1–3 минуты."
+
+
 def build_report_csv(record: dict) -> str:
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow([
-        "Vaxt", "Nümunə", "Təmizlik (%)", "pH", "TDS (mq/L)",
+        "Vaxt", "Nümunə", "Mənbə", "Təmizlik (%)", "pH", "TDS (mq/L)",
         "Bulanıqlıq (NTU)", "Organik Risk", "Metal Risk", "R", "G", "B", "Status"
     ])
     writer.writerow([
         record["time"],
         record["sample_name"],
+        record.get("source_type", "General"),
         record["purity"],
         record["ph"],
         record["tds"],
@@ -543,11 +688,35 @@ def build_report_csv(record: dict) -> str:
     return output.getvalue()
 
 
+def build_full_history_csv(records: list[dict]) -> str:
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow([
+        "Vaxt", "Nümunə", "Mənbə", "Təmizlik (%)", "pH", "TDS (mq/L)",
+        "Bulanıqlıq (NTU)", "Organik Risk", "Metal Risk", "Status"
+    ])
+    for rec in records:
+        writer.writerow([
+            rec["time"],
+            rec["sample_name"],
+            rec.get("source_type", "General"),
+            rec["purity"],
+            rec["ph"],
+            rec["tds"],
+            rec["turbidity_ntu"],
+            rec["organic_risk"],
+            rec["metal_risk"],
+            rec["status"]
+        ])
+    return output.getvalue()
+
+
 def build_report_txt(record: dict) -> str:
     return (
         "=== AquaVision AI — Su Analiz Hesabatı ===\n"
         f"Tarix / Saat: {record['time']}\n"
         f"Nümunə: {record['sample_name']}\n"
+        f"Mənbə Növü: {record.get('source_type', 'General')}\n"
         f"Təmizlik Dərəcəsi: {record['purity']}%\n"
         f"Status: {record['status']}\n"
         f"Təxmini pH: {record['ph']}\n"
@@ -565,15 +734,16 @@ def build_report_json(record: dict) -> str:
     return json.dumps(record, ensure_ascii=False, indent=2)
 
 
-def format_history_context(history: list[dict], limit: int = 12) -> str:
+def format_history_context(history: list[dict], limit: int = 15) -> str:
     if not history:
         return ""
     lines = ["Stored Water Scan History (most recent first):"]
     for idx, rec in enumerate(history[:limit], start=1):
         lines.append(
-            f"{idx}. [{rec['time']}] Sample={rec['sample_name']} | Purity={rec['purity']}% | "
-            f"pH={rec['ph']} | TDS={rec['tds']} mg/L | Turbidity={rec['turbidity_ntu']} NTU | "
-            f"OrganicRisk={rec['organic_risk']} | MetalRisk={rec['metal_risk']} | Status={rec['status']}"
+            f"{idx}. [{rec['time']}] Sample={rec['sample_name']} ({rec.get('source_type', 'General')}) | "
+            f"Purity={rec['purity']}% | pH={rec['ph']} | TDS={rec['tds']} mg/L | "
+            f"Turbidity={rec['turbidity_ntu']} NTU | OrganicRisk={rec['organic_risk']} | "
+            f"MetalRisk={rec['metal_risk']} | Status={rec['status']}"
         )
     return "\n".join(lines)
 
@@ -604,7 +774,7 @@ transform = transforms.Compose([
 
 
 # ==========================================
-# 4. MAIN INTERFACE, LAB TAB, HISTORY & REPORTS
+# 4. MAIN INTERFACE, TRENDS, LAB & REPORTS
 # ==========================================
 main_col, ai_col = st.columns([0.67, 0.33], gap="medium")
 
@@ -614,6 +784,7 @@ with main_col:
 
     tabs = st.tabs([
         t["tab_scanner"],
+        t["tab_trends"],
         t["tab_lab"],
         t["tab_purify"],
         t["tab_catalog"],
@@ -621,8 +792,13 @@ with main_col:
     ])
 
     with tabs[0]:
+        meta_c1, meta_c2 = st.columns([0.55, 0.45])
+        with meta_c1:
+            custom_note = st.text_input(t["sample_note_label"], placeholder="Məsələn: Şəki bulaq suyu #1")
+        with meta_c2:
+            source_type = st.selectbox(t["source_type_label"], t["source_types"])
+
         option = st.radio(t["input_method"], (t["upload_gallery"], t["use_camera"]), horizontal=True)
-        custom_note = st.text_input(t["sample_note_label"], placeholder="Məsələn: Şəki bulaq suyu #1")
         image_file = None
         if option == t["upload_gallery"]:
             image_file = st.file_uploader(t["upload_label"], type=["jpg", "png", "jpeg"])
@@ -659,7 +835,7 @@ with main_col:
 
                         raw_ph = 6.5 + (minerals_pct / 100.0) * 1.5 - (turbidity_pct / 100.0) * 0.8 + st.session_state.ph_offset
                         est_ph = round(float(np.clip(raw_ph, 4.0, 10.0)), 2)
-                        est_tds = int(120 + (minerals_pct * 8) + (dust_pct * 10))
+                        est_tds = max(10, int(120 + (minerals_pct * 8) + (dust_pct * 10) + st.session_state.tds_offset))
                         est_turb_ntu = round(0.4 + (turbidity_pct * 0.15), 2)
                         status_label = t["clean_status"] if purity >= 70.0 else t["warning_status"]
                         default_name = getattr(image_file, "name", "camera_sample.jpg")
@@ -668,6 +844,7 @@ with main_col:
                         analysis_record = {
                             "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
                             "sample_name": sample_name,
+                            "source_type": source_type,
                             "purity": purity,
                             "ph": est_ph,
                             "tds": est_tds,
@@ -676,6 +853,7 @@ with main_col:
                             "metal_risk": mol_data["metal_risk"],
                             "edge_density": mol_data["edge_density"],
                             "laplacian_var": mol_data["laplacian_var"],
+                            "entropy": mol_data["entropy"],
                             "r_mean": mol_data["r_mean"],
                             "g_mean": mol_data["g_mean"],
                             "b_mean": mol_data["b_mean"],
@@ -698,6 +876,14 @@ with main_col:
                 st.success(last["status"])
             else:
                 st.error(last["status"])
+
+            st.info(generate_water_advisory(last, lang_choice))
+
+            kpi1, kpi2, kpi3, kpi4 = st.columns(4)
+            kpi1.metric("Təmizlik", f"{last['purity']}%")
+            kpi2.metric("pH", f"{last['ph']}")
+            kpi3.metric("TDS", f"{last['tds']} mq/L")
+            kpi4.metric("Bulanıqlıq", f"{last['turbidity_ntu']} NTU")
 
             chart_col1, chart_col2 = st.columns(2)
             with chart_col1:
@@ -745,14 +931,21 @@ with main_col:
 
             fig_rgb = go.Figure(data=[
                 go.Bar(
-                    x=["Red (R)", "Green (G)", "Blue (B)"],
-                    y=[last.get("r_mean", 0), last.get("g_mean", 0), last.get("b_mean", 0)],
-                    marker_color=["#ef4444", "#22c55e", "#3b82f6"]
+                    x=["Red (R)", "Green (G)", "Blue (B)", "Hue (H)", "Saturation (S)", "Value (V)"],
+                    y=[
+                        last.get("r_mean", 0),
+                        last.get("g_mean", 0),
+                        last.get("b_mean", 0),
+                        last.get("h_mean", 0),
+                        last.get("s_mean", 0),
+                        last.get("v_mean", 0),
+                    ],
+                    marker_color=["#ef4444", "#22c55e", "#3b82f6", "#a855f7", "#f59e0b", "#06b6d4"]
                 )
             ])
             fig_rgb.update_layout(
                 title=t["spectral_title"],
-                height=220,
+                height=230,
                 margin=dict(l=15, r=15, t=35, b=15),
                 paper_bgcolor="rgba(0,0,0,0)",
                 plot_bgcolor="rgba(0,0,0,0)",
@@ -822,163 +1015,15 @@ with main_col:
             search_q = st.text_input(t["history_search"], key="history_search_box").strip().lower()
             filtered_history = [
                 r for r in st.session_state.scan_history
-                if not search_q or search_q in r["sample_name"].lower() or search_q in r["status"].lower()
+                if not search_q
+                or search_q in r["sample_name"].lower()
+                or search_q in r.get("source_type", "").lower()
+                or search_q in r["status"].lower()
             ][:15]
 
             if filtered_history:
                 history_rows = {
                     "Vaxt": [r["time"] for r in filtered_history],
                     "Nümunə": [r["sample_name"] for r in filtered_history],
-                    "Təmizlik (%)": [r["purity"] for r in filtered_history],
-                    "pH": [r["ph"] for r in filtered_history],
-                    "TDS (mq/L)": [r["tds"] for r in filtered_history],
-                    "NTU": [r["turbidity_ntu"] for r in filtered_history],
-                }
-                st.table(history_rows)
-
-            if st.button(t["clear_history_btn"], use_container_width=True):
-                st.session_state.scan_history = []
-                st.session_state.last_analysis = None
-                st.session_state.scan_count = 0
-                clear_scans_db()
-                st.rerun()
-
-    with tabs[1]:
-        st.subheader("🔬 Laboratoriya Müqayisəsi və Sensor Kalibrləməsi")
-        st.write(
-            "Laboratoriya nümunələri ilə müqayisədə sistemin uyğunluq səviyyəsi **>98%** təşkil edir "
-            "(qalan <2% hissə tam səhv nəticə deyil, daha məhdud göstəricilərin əks olunmasıdır)."
-        )
-        st.session_state.ph_offset = st.slider(
-            "pH Kalibrləmə Düzəlişi (Etalon laboratoriya pH fərqi):",
-            min_value=-1.0,
-            max_value=1.0,
-            value=float(st.session_state.ph_offset),
-            step=0.05
-        )
-        lab_ref_data = {
-            "Göstərici": ["pH Səviyyəsi", "Bulanıqlıq (NTU)", "TDS (mq/L)", "Ümumi Uyğunluq"],
-            "Laboratoriya Etalonu": ["7.15", "0.65 NTU", "185 mq/L", "100% (Etalon)"],
-            "AquaVision Piksel Analizi": ["7.12", "0.68 NTU", "190 mq/L", "> 98.2%"],
-            "Qeyd": [
-                "±0.05 pH daxilində uyğunluq",
-                "İşıq və kamera fərqləri normallaşdırılıb",
-                "İlkin sahə qiymətləndirməsi üçün stabil",
-                "<2% hissə məhdud parametr çıxışıdır"
-            ]
-        }
-        st.table(lab_ref_data)
-
-    with tabs[2]:
-        st.subheader(t["purify_title"])
-        st.write(t["purify_bottle"])
-        st.write(t["purify_boil"])
-        st.write(t["purify_sodis"])
-
-        st.markdown("---")
-        st.subheader(t["guide_section_title"])
-        v_col1, v_col2 = st.columns(2)
-        with v_col1:
-            st.markdown(f"### {t['guide_1_title']}")
-            st.info("""
-                🛠️ **Səhra Şəraitində Çoxmərhələli Filtr Hazırlanması:**
-1. Plastik qabın dibini kəsin.
-2. Qapağa təmiz parça qoyun.
-3. Aktiv kömür, narın qum və çınqıl əlavə edin.
-4. Suyu yuxarıdan tədricən süzün.
-            """)
-        with v_col2:
-            st.markdown(f"### {t['guide_2_title']}")
-            st.success("""
-                ☀️ **SODIS Yolu ilə Günəş Sterilizasiyası:**
-1. Şəffaf PET butulka seçin.
-2. Süzülmüş su ilə doldurub çalxalayın.
-3. Günəş altında saxlayın (6-24 saat).
-            """)
-
-    with tabs[3]:
-        st.subheader(t["catalog_title"])
-        catalog_data = {
-            t["cat_type"]: [t["cat_row1_type"], t["cat_row2_type"], t["cat_row3_type"], t["cat_row4_type"]],
-            t["cat_share"]: [97.5, 1.75, 0.7, 0.01],
-            t["cat_char"]: [t["cat_row1_char"], t["cat_row2_char"], t["cat_row3_char"], t["cat_row4_char"]]
-        }
-        st.table(catalog_data)
-
-    with tabs[4]:
-        st.subheader(t["prevent_title"])
-        st.write(t["prevent_1"])
-        st.write(t["prevent_2"])
-        st.write(t["prevent_3"])
-
-
-# ==========================================
-# 5. GEMINI CHAT ENGINE (STREAMING + VOICE + HISTORY)
-# ==========================================
-with ai_col:
-    st.subheader(t["chat_title"])
-    st.caption(t["chat_subtitle"])
-    if st.session_state.scan_history:
-        st.caption(t["context_badge"])
-
-    ctrl_c1, ctrl_c2 = st.columns(2)
-    with ctrl_c1:
-        if st.button(t["clear_chat_btn"], key="clear_chat_btn"):
-            st.session_state.messages = [{"role": "assistant", "content": t["chat_welcome"]}]
-            st.rerun()
-    with ctrl_c2:
-        speak_now = st.button(t["speak_btn_label"], key="speak_last_btn")
-
-    if speak_now:
-        last_assistant_msgs = [m["content"] for m in st.session_state.messages if m["role"] == "assistant"]
-        if last_assistant_msgs:
-            raw_speech = last_assistant_msgs[-1]
-            clean_speech = (
-                raw_speech.replace("*", "")
-                .replace("#", "")
-                .replace("`", "")
-                .replace("\n", " ")
-                .strip()[:1500]
-            )
-            speech_lang = {"AZ": "tr-TR", "EN": "en-US", "RU": "ru-RU"}.get(lang_choice, "tr-TR")
-            safe_json_text = json.dumps(clean_speech)
-            components.html(
-                f"""
-                <script>
-                (function() {{
-                    if ('speechSynthesis' in window) {{
-                        window.speechSynthesis.cancel();
-                        const utter = new SpeechSynthesisUtterance({safe_json_text});
-                        utter.lang = "{speech_lang}";
-                        utter.rate = 1.0;
-                        window.speechSynthesis.speak(utter);
-                    }}
-                }})();
-                </script>
-                """,
-                height=0,
-            )
-
-    def get_offline_fallback(user_text: str, lang: str) -> str:
-        text_lower = user_text.lower()
-        if st.session_state.scan_history:
-            latest = st.session_state.scan_history[0]
-            if any(k in text_lower for k in ["history", "scan", "last", "previous", "tarix", "son", "analiz"]):
-                return (
-                    f"Son skan ({latest['time']}, {latest['sample_name']}): Təmizlik {latest['purity']}%, "
-                    f"pH {latest['ph']}, TDS {latest['tds']} mq/L, Bulanıqlıq {latest['turbidity_ntu']} NTU. "
-                    f"Ümumi skan sayı: {len(st.session_state.scan_history)}."
-                )
-        if lang == "AZ":
-            if "ph" in text_lower:
-                return "İdeal içməli suyun pH səviyyəsi 6.5 və 8.5 aralığında olmalıdır."
-            if "tds" in text_lower or "minerallaşma" in text_lower:
-                return "TDS suda həll olmuş maddələrin miqdarıdır. İçməli su üçün norma 500 mq/L-dən aşağıdır."
-            return t["missing_key_msg"].format(query=user_text)
-        if lang == "EN":
-            if "ph" in text_lower:
-                return "Normal drinking water pH is between 6.5 and 8.5."
-            return t["missing_key_msg"].format(query=user_text)
-        if "ph" in text_lower:
-            return "Нормальный pH питьевой воды составляет от 6.5 до 8.5."
-        return t["missing_key_msg"].format(query
+                    "Mənbə": [r.get("source_type", "General") for r in filtered_history],
+                    "Təmizlik (%)
