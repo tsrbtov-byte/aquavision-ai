@@ -225,8 +225,8 @@ st.markdown("""
 TRANSLATIONS = {
     "AZ": {
         "title": "🌊 AquaVision AI",
-        "subtitle": "Yüksək Dəqiqlikli Və Molekulyar Spektral Su Analiz Sistemi (Ortaq VBİS + Gemini AI)",
-        "tab_scanner": "🔍 AI Skaner & Ərazi Statistikası",
+        "subtitle": "Yüksək Dəqiqlikli Və Molekulyar Spektral Su Analiz Sistemi (GPS Konum + Gemini AI)",
+        "tab_scanner": "🔍 AI Skaner & GPS Statistikası",
         "tab_trends": "🗺️ Xəritə, Canlı Skanlar & Müqayisə",
         "tab_lab": "🔬 Laboratoriya, Batch & Kalibrləmə",
         "tab_purify": "🧪 Fövqəladə Təmizləmə & QR",
@@ -237,9 +237,6 @@ TRANSLATIONS = {
         "use_camera": "📷 Kameradan Çək",
         "upload_label": "Su nümunəsi şəklini yükləyin",
         "camera_label": "Su nümunəsinin şəklini çəkin",
-        "sample_note_label": "Məkan / Ərazi adı (istəyə bağlı — GPS aktiv olduqda avtomatik konum yazılır)",
-        "saved_loc_label": "Və ya yaddaşdakı əvvəlki məkanlardan seçin:",
-        "new_loc_option": "➕ Yeni / GPS konum nöqtəsi",
         "source_type_label": "Su mənbəyinin kateqoriyası:",
         "source_types": [
             "Bulaq / Çay suyu",
@@ -250,7 +247,7 @@ TRANSLATIONS = {
         ],
         "analyze_btn": "🚀 Maksimum Dəqiqlikli Analizi Başlat",
         "not_water_warning": "⚠️ Şəkil emal edilə bilmədi. Zəhmət olmasa, başqa şəkil yükləyin/çəkin.",
-        "results_header": "📊 Analiz Nəticələri və Ərazi Statistikası",
+        "results_header": "📊 Analiz Nəticələri və GPS Konum Statistikası",
         "purity_score": "Təmizlik Dərəcəsi",
         "clean_status": "Status: TƏMİZ VƏ İÇMƏYƏ YARARLI SU",
         "warning_status": "Status: ÇİRKLƏNMİŞ VƏ YA DƏYİŞMİŞ SU AŞKAR EDİLDİ",
@@ -258,7 +255,7 @@ TRANSLATIONS = {
         "chat_subtitle": "Sürətli Gemini 3.5 Flash-Lite, Səsli Giriş/TTS & Ortaq VBİS",
         "chat_welcome": (
             "Salam! Mən AquaVision AI daxilində işləyən Gemini assistentiyəm. "
-            "Su analizi, ərazi statistikası, xəritə, ortaq tarixçə və istənilən mövzuda kömək edə bilərəm."
+            "Su analizi, GPS koordinatları, xəritə, ortaq tarixçə və istənilən mövzuda kömək edə bilərəm."
         ),
         "chat_placeholder": "Mənə istənilən mövzuda sərbəst sual verin...",
         "clear_chat_btn": "🧹 Söhbəti Təmizlə",
@@ -299,27 +296,27 @@ TRANSLATIONS = {
         "pie_pure": "Saf Su Oranı",
         "chart_title": "Optik Tərkib Bölgüsü (%)",
         "spectral_title": "RGB & HSV Spektral Kanal Profili",
-        "history_title": "🕒 Ortaq Analiz və Məkan Tarixçəsi (VBİS)",
-        "history_search": "Tarixçədə axtar (məkan adı, mənbə, istifadəçi və ya status):",
+        "history_title": "🕒 Ortaq GPS Konum Tarixçəsi (VBİS)",
+        "history_search": "Tarixçədə axtar (koordinat, mənbə, skaner ID və ya status):",
         "clear_history_btn": "🗑️ Tarixçəni Təmizlə (Admin)",
         "download_csv_btn": "⬇️ CSV Hesabat Yüklə",
         "download_txt_btn": "📄 TXT Hesabat Yüklə",
         "download_json_btn": "📦 JSON Hesabat Yüklə",
         "download_pdf_btn": "📑 PDF Akt Yüklə",
         "download_all_csv_btn": "📊 Bütün Tarixçəni CSV Yüklə",
-        "context_badge": "📌 Ortaq VBİS ərazi statistikası AI assistentə qoşulub",
+        "context_badge": "📌 Ortaq VBİS GPS statistikası AI assistentə qoşulub",
         "missing_key_msg": "GEMINI_API_KEY təyin edilməyib. Oflayn ehtiyat cavab işlədilir: '{query}' sorğusu yerli rejimdə qəbul edildi.",
         "sys_instruct": (
             "You are a free-ranging, clear, analytical, and helpful AI assistant inside AquaVision AI. "
-            "Answer both general questions AND questions about stored water scan history, locations, and regional cleanliness/pollution averages accurately. "
+            "Answer both general questions AND questions about stored water scan history, GPS coordinates, and regional cleanliness/pollution averages accurately. "
             "Do not invent scan measurements that are not in the provided history. "
             "Respond strictly in fluent Azerbaijani."
         )
     },
     "EN": {
         "title": "🌊 AquaVision AI",
-        "subtitle": "High Precision & Molecular Spectral Water Analysis System (Shared DB + Gemini AI)",
-        "tab_scanner": "🔍 AI Scanner & Regional Stats",
+        "subtitle": "High Precision & Molecular Spectral Water Analysis System (GPS Coordinates + Gemini AI)",
+        "tab_scanner": "🔍 AI Scanner & GPS Stats",
         "tab_trends": "🗺️ Map, Live Scans & Compare",
         "tab_lab": "🔬 Lab, Batch & Calibration",
         "tab_purify": "🧪 Emergency Purification & QR",
@@ -330,9 +327,6 @@ TRANSLATIONS = {
         "use_camera": "📷 Take a Photo",
         "upload_label": "Upload water sample image",
         "camera_label": "Take water sample photo",
-        "sample_note_label": "Location / Area name (optional — auto-set to GPS coordinates when active)",
-        "saved_loc_label": "Or choose from previously saved locations:",
-        "new_loc_option": "➕ New / GPS location point",
         "source_type_label": "Water source category:",
         "source_types": [
             "Spring / River Water",
@@ -343,7 +337,7 @@ TRANSLATIONS = {
         ],
         "analyze_btn": "🚀 Start Maximum Efficiency Analysis",
         "not_water_warning": "⚠️ Could not read image. Please upload or take another photo.",
-        "results_header": "📊 Analysis Results & Regional Statistics",
+        "results_header": "📊 Analysis Results & GPS Coordinate Statistics",
         "purity_score": "Purity Score",
         "clean_status": "Status: CLEAN & POTABLE WATER",
         "warning_status": "Status: POLLUTED OR ALTERED WATER DETECTED",
@@ -351,7 +345,7 @@ TRANSLATIONS = {
         "chat_subtitle": "Fast Gemini 3.5 Flash-Lite, Voice/TTS & Shared DB",
         "chat_welcome": (
             "Hello! I am the Gemini assistant inside AquaVision AI. "
-            "I can help with water analysis, regional area statistics, map data, shared scan history, and general topics."
+            "I can help with water analysis, GPS coordinate stats, map data, shared scan history, and general topics."
         ),
         "chat_placeholder": "Ask me anything freely...",
         "clear_chat_btn": "🧹 Clear Chat",
@@ -392,27 +386,27 @@ TRANSLATIONS = {
         "pie_pure": "Pure Water Ratio",
         "chart_title": "Optical Composition Breakdown (%)",
         "spectral_title": "RGB & HSV Spectral Channel Profile",
-        "history_title": "🕒 Shared Analysis & Location History (DBMS)",
-        "history_search": "Search history (location name, source, scanner ID, or status):",
+        "history_title": "🕒 Shared GPS Coordinate History (DBMS)",
+        "history_search": "Search history (coordinates, source, scanner ID, or status):",
         "clear_history_btn": "🗑️ Clear History (Admin)",
         "download_csv_btn": "⬇️ Download CSV Report",
         "download_txt_btn": "📄 Download TXT Report",
         "download_json_btn": "📦 Download JSON Report",
         "download_pdf_btn": "📑 Download PDF Report",
         "download_all_csv_btn": "📊 Export Full History CSV",
-        "context_badge": "📌 Shared regional stats & history linked to AI",
+        "context_badge": "📌 Shared GPS stats & history linked to AI",
         "missing_key_msg": "GEMINI_API_KEY is not set. Using offline fallback for: '{query}'.",
         "sys_instruct": (
             "You are a free-ranging, clear, analytical, and helpful AI assistant inside AquaVision AI. "
-            "Answer both general questions AND questions about stored water scan history, locations, and regional cleanliness/pollution averages accurately. "
+            "Answer both general questions AND questions about stored water scan history, GPS coordinates, and regional cleanliness/pollution averages accurately. "
             "Do not invent scan measurements that are not in the provided history. "
             "Respond strictly in fluent English."
         )
     },
     "RU": {
         "title": "🌊 AquaVision AI",
-        "subtitle": "Высокоточная Система Спектрального Анализа Воды (Общая БД + Gemini AI)",
-        "tab_scanner": "🔍 ИИ Сканер и Статистика Района",
+        "subtitle": "Высокоточная Система Спектрального Анализа Воды (GPS Координаты + Gemini AI)",
+        "tab_scanner": "🔍 ИИ Сканер и GPS Статистика",
         "tab_trends": "🗺️ Карта, Активные Сканы и Сравнение",
         "tab_lab": "🔬 Лаборатория, Batch и Калибровка",
         "tab_purify": "🧪 Экстренная Очистка и QR",
@@ -423,9 +417,6 @@ TRANSLATIONS = {
         "use_camera": "📷 Сделать Фото",
         "upload_label": "Загрузите изображение образца воды",
         "camera_label": "Сделайте фото образца воды",
-        "sample_note_label": "Название локации (необязательно — при активном GPS подставится координата)",
-        "saved_loc_label": "Или выберите из сохраненных ранее локаций:",
-        "new_loc_option": "➕ Новая / GPS точка локации",
         "source_type_label": "Категория источника воды:",
         "source_types": [
             "Родниковая / Речная вода",
@@ -436,7 +427,7 @@ TRANSLATIONS = {
         ],
         "analyze_btn": "🚀 Начать Высокоточный Анализ",
         "not_water_warning": "⚠️ Не удалось прочитать изображение. Загрузите или снимите другое фото.",
-        "results_header": "📊 Результаты Анализа и Статистика Района",
+        "results_header": "📊 Результаты Анализа и Статистика по GPS",
         "purity_score": "Уровень Чистоты",
         "clean_status": "Статус: ЧИСТАЯ И ПИТЬЕВАЯ ВОДА",
         "warning_status": "Статус: ОБНАРУЖЕНО ЗАГРЯЗНЕНИЕ ИЛИ ИЗМЕНЕНИЕ СОСТАВА",
@@ -444,7 +435,7 @@ TRANSLATIONS = {
         "chat_subtitle": "Быстрый Gemini 3.5 Flash-Lite, Голос/TTS и Общая БД",
         "chat_welcome": (
             "Здравствуйте! Я ассистент Gemini внутри AquaVision AI. "
-            "Помогу с анализом воды, статистикой по районам и локациям, картой, общей историей и любыми вопросами."
+            "Помогу с анализом воды, статистикой по GPS координатам, картой, общей историей и любыми вопросами."
         ),
         "chat_placeholder": "Задайте любой вопрос...",
         "clear_chat_btn": "🧹 Очистить Чат",
@@ -485,19 +476,19 @@ TRANSLATIONS = {
         "pie_pure": "Доля Чистой Воды",
         "chart_title": "Оптический Состав (%)",
         "spectral_title": "Спектральный Профиль RGB & HSV",
-        "history_title": "🕒 Общая История Анализов и Локаций (СУБД)",
-        "history_search": "Поиск в истории (локация, источник, сканер или статус):",
+        "history_title": "🕒 Общая История GPS Координат (СУБД)",
+        "history_search": "Поиск в истории (координаты, источник, сканер или статус):",
         "clear_history_btn": "🗑️ Очистить Историю (Админ)",
         "download_csv_btn": "⬇️ Скачать CSV Отчет",
         "download_txt_btn": "📄 Скачать TXT Отчет",
         "download_json_btn": "📦 Скачать JSON Отчет",
         "download_pdf_btn": "📑 Скачать PDF Акт",
         "download_all_csv_btn": "📊 Экспорт всей истории CSV",
-        "context_badge": "📌 Общая статистика локаций подключена к AI",
+        "context_badge": "📌 Общая статистика координат подключена к AI",
         "missing_key_msg": "GEMINI_API_KEY не задан. Используется офлайн-резерв для запроса: '{query}'.",
         "sys_instruct": (
             "You are a free-ranging, clear, analytical, and helpful AI assistant inside AquaVision AI. "
-            "Answer both general questions AND questions about stored water scan history, locations, and regional cleanliness/pollution averages accurately. "
+            "Answer both general questions AND questions about stored water scan history, GPS coordinates, and regional cleanliness/pollution averages accurately. "
             "Do not invent scan measurements that are not in the provided history. "
             "Respond strictly in fluent Russian."
         )
@@ -587,11 +578,18 @@ def init_shared_db():
     return db_type
 
 
+def format_coord_pair(lat_val, lon_val) -> str:
+    if lat_val is not None and lon_val is not None:
+        return f"{float(lat_val):.5f}, {float(lon_val):.5f}"
+    return "Koordinatsız"
+
+
 def insert_scan_db(record: dict):
     conn, db_type = get_db_connection()
     cur = conn.cursor()
     ph_token = "%s" if db_type == "postgres" else "?"
     placeholders = ", ".join([ph_token] * 22)
+    coord_label = format_coord_pair(record.get("latitude"), record.get("longitude"))
     cur.execute(f"""
         INSERT INTO scan_records (
             scan_time, sample_name, location_name, scanner_id, latitude, longitude, source_type,
@@ -601,8 +599,8 @@ def insert_scan_db(record: dict):
         ) VALUES ({placeholders})
     """, (
         record["time"],
-        record["sample_name"],
-        record.get("location_name", record["sample_name"]),
+        coord_label,
+        coord_label,
         record.get("scanner_id", "Visitor"),
         record.get("latitude"),
         record.get("longitude"),
@@ -627,12 +625,6 @@ def insert_scan_db(record: dict):
     conn.close()
 
 
-def format_gps_location_label(lat_val, lon_val, fallback: str = "Konum nöqtəsi") -> str:
-    if lat_val is not None and lon_val is not None:
-        return f"GPS ({float(lat_val):.4f}, {float(lon_val):.4f})"
-    return fallback
-
-
 def load_scans_from_db(limit: int = 500) -> list[dict]:
     conn, db_type = get_db_connection()
     if db_type == "postgres":
@@ -650,23 +642,15 @@ def load_scans_from_db(limit: int = 500) -> list[dict]:
         r_dict = dict(r)
         lat_v = r_dict.get("latitude")
         lon_v = r_dict.get("longitude")
-        raw_loc = (r_dict.get("location_name") or r_dict["sample_name"] or "").strip()
-        if lat_v is not None and lon_v is not None and (
-            not raw_loc
-            or raw_loc.lower().startswith(("camera", "whatsapp", "img", "image", "scan", "area"))
-        ):
-            loc_val = format_gps_location_label(lat_v, lon_v)
-        else:
-            loc_val = raw_loc or format_gps_location_label(lat_v, lon_v)
-
+        coord_str = format_coord_pair(lat_v, lon_v)
         records.append({
             "id": r_dict.get("id"),
             "time": r_dict["scan_time"],
-            "sample_name": loc_val,
-            "location_name": loc_val,
+            "sample_name": coord_str,
+            "location_name": coord_str,
             "scanner_id": r_dict.get("scanner_id") or "Visitor",
-            "latitude": lat_v,
-            "longitude": lon_v,
+            "latitude": float(lat_v) if lat_v is not None else None,
+            "longitude": float(lon_v) if lon_v is not None else None,
             "source_type": r_dict.get("source_type") or "General",
             "purity": float(r_dict["purity"]),
             "ph": float(r_dict["ph"]),
@@ -695,8 +679,23 @@ def clear_scans_db():
     conn.close()
 
 
-def round_coord(coord_val: float, decimals: int = 4) -> float:
+def round_coord(coord_val: float, decimals: int = 5) -> float:
     return round(float(coord_val), decimals)
+
+
+def is_valid_coord_pair(lat_val, lon_val) -> bool:
+    if lat_val is None or lon_val is None:
+        return False
+    try:
+        la = float(lat_val)
+        lo = float(lon_val)
+        if not (-90.0 <= la <= 90.0 and -180.0 <= lo <= 180.0):
+            return False
+        if abs(la) < 0.0001 and abs(lo) < 0.0001:
+            return False
+        return True
+    except Exception:
+        return False
 
 
 def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -709,31 +708,11 @@ def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     return 2.0 * r_earth * math.atan2(math.sqrt(a), math.sqrt(max(0.0, 1.0 - a)))
 
 
-def normalize_location_key(name: str) -> str:
-    cleaned = "".join(ch.lower() if ch.isalnum() or ch.isspace() else " " for ch in (name or ""))
-    tokens = [tok for tok in cleaned.split() if not tok.isdigit() and tok not in {"no", "№", "su", "suyu", "water", "gps", "area"}]
-    return " ".join(tokens).strip() or (name or "").strip().lower()
-
-
 def is_same_or_nearby_area(target: dict, candidate: dict, radius_km: float = 2.0) -> bool:
     t_lat, t_lon = target.get("latitude"), target.get("longitude")
     c_lat, c_lon = candidate.get("latitude"), candidate.get("longitude")
-    if t_lat is not None and t_lon is not None and c_lat is not None and c_lon is not None:
-        if haversine_km(float(t_lat), float(t_lon), float(c_lat), float(c_lon)) <= radius_km:
-            return True
-
-    t_name = normalize_location_key(target.get("location_name") or target.get("sample_name", ""))
-    c_name = normalize_location_key(candidate.get("location_name") or candidate.get("sample_name", ""))
-    if not t_name or not c_name:
-        return False
-    if t_name == c_name:
-        return True
-    if len(t_name) >= 4 and len(c_name) >= 4 and (t_name in c_name or c_name in t_name):
-        return True
-    t_words = set(t_name.split())
-    c_words = set(c_name.split())
-    if t_words and c_words and len(t_words & c_words) >= max(1, min(len(t_words), len(c_words))):
-        return True
+    if is_valid_coord_pair(t_lat, t_lon) and is_valid_coord_pair(c_lat, c_lon):
+        return haversine_km(float(t_lat), float(t_lon), float(c_lat), float(c_lon)) <= radius_km
     return False
 
 
@@ -754,13 +733,13 @@ def compute_area_statistics(target_record: dict, all_records: list[dict], radius
     clean_share = round((clean_count / count) * 100.0, 1)
     polluted_share = round((polluted_count / count) * 100.0, 1)
 
-    area_label = target_record.get("location_name") or target_record.get("sample_name") or "Seçilmiş konum"
+    area_label = format_coord_pair(target_record.get("latitude"), target_record.get("longitude"))
     if avg_purity >= 80.0 and polluted_count == 0:
-        verdict = "Ərazi suları ümumilikdə TƏMİZ və içməyə yararlıdır"
+        verdict = "Koordinat üzrə sular ümumilikdə TƏMİZ və içməyə yararlıdır"
     elif avg_purity >= 70.0:
-        verdict = "Ərazi suları ORTA-TƏMİZ səviyyədədir (bəzi nümunələrdə yüngül kənarlaşma var)"
+        verdict = "Koordinat üzrə sular ORTA-TƏMİZ səviyyədədir (bəzi nümunələrdə yüngül kənarlaşma var)"
     else:
-        verdict = "Ərazi sularında ÇİRKLƏNMƏ RİSKİ yüksəkdir (təmizləmə və qaynatma tələb olunur)"
+        verdict = "Koordinat üzrə sularda ÇİRKLƏNMƏ RİSKİ yüksəkdir (təmizləmə və qaynatma tələb olunur)"
 
     return {
         "area_label": area_label,
@@ -779,24 +758,16 @@ def compute_area_statistics(target_record: dict, all_records: list[dict], radius
     }
 
 
-def get_saved_locations(records: list[dict]) -> list[str]:
-    seen = []
-    for r in records:
-        loc = (r.get("location_name") or r.get("sample_name") or "").strip()
-        if loc and loc not in seen:
-            seen.append(loc)
-    return seen
-
-
 def sync_auto_gps_from_query_params():
     qp = st.query_params
     if "gps_lat" in qp and "gps_lon" in qp:
         try:
             raw_lat = float(qp["gps_lat"])
             raw_lon = float(qp["gps_lon"])
-            st.session_state.auto_gps_lat = round_coord(raw_lat, 4)
-            st.session_state.auto_gps_lon = round_coord(raw_lon, 4)
-            st.session_state.auto_gps_error = ""
+            if is_valid_coord_pair(raw_lat, raw_lon):
+                st.session_state.auto_gps_lat = round_coord(raw_lat, 5)
+                st.session_state.auto_gps_lon = round_coord(raw_lon, 5)
+                st.session_state.auto_gps_error = ""
         except Exception:
             pass
     elif "gps_err" in qp:
@@ -948,11 +919,9 @@ def analyze_molecular_composition(img_pil):
 
 def run_full_sample_analysis(
     img_pil: Image.Image,
-    sample_title: str,
-    location_name: str,
     source_type: str,
-    lat_val,
-    lon_val,
+    lat_val: float,
+    lon_val: float,
     scanner_id: str = "Visitor"
 ) -> dict:
     mol_data = analyze_molecular_composition(img_pil)
@@ -978,14 +947,14 @@ def run_full_sample_analysis(
     est_turb_ntu = round(0.4 + (turbidity_pct * 0.15), 2)
     status_label = t["clean_status"] if purity >= 70.0 else t["warning_status"]
 
-    safe_lat = round_coord(float(lat_val), 4) if lat_val is not None else None
-    safe_lon = round_coord(float(lon_val), 4) if lon_val is not None else None
-    resolved_loc = location_name.strip() if (location_name and location_name.strip()) else format_gps_location_label(safe_lat, safe_lon, sample_title)
+    safe_lat = round_coord(float(lat_val), 5) if is_valid_coord_pair(lat_val, lon_val) else None
+    safe_lon = round_coord(float(lon_val), 5) if is_valid_coord_pair(lat_val, lon_val) else None
+    coord_label = format_coord_pair(safe_lat, safe_lon)
 
     return {
         "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-        "sample_name": resolved_loc,
-        "location_name": resolved_loc,
+        "sample_name": coord_label,
+        "location_name": coord_label,
         "scanner_id": scanner_id,
         "latitude": safe_lat,
         "longitude": safe_lon,
@@ -1046,14 +1015,13 @@ def build_report_csv(record: dict) -> str:
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow([
-        "Vaxt", "Scanner ID", "Konum", "Lat", "Lon", "Mənbə",
+        "Vaxt", "Scanner ID", "Lat", "Lon", "Mənbə",
         "Təmizlik (%)", "Çirklilik (%)", "pH", "TDS (mq/L)",
         "Bulanıqlıq (NTU)", "Organik Risk", "Metal Risk", "Status"
     ])
     writer.writerow([
         record["time"],
         record.get("scanner_id", "Visitor"),
-        record.get("location_name", record["sample_name"]),
         record.get("latitude", ""),
         record.get("longitude", ""),
         record.get("source_type", "General"),
@@ -1073,7 +1041,7 @@ def build_full_history_csv(records: list[dict]) -> str:
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow([
-        "Vaxt", "Scanner ID", "Konum", "Lat", "Lon", "Mənbə",
+        "Vaxt", "Scanner ID", "Lat", "Lon", "Mənbə",
         "Təmizlik (%)", "Çirklilik (%)", "pH", "TDS (mq/L)",
         "Bulanıqlıq (NTU)", "Organik Risk", "Metal Risk", "Status"
     ])
@@ -1081,7 +1049,6 @@ def build_full_history_csv(records: list[dict]) -> str:
         writer.writerow([
             rec["time"],
             rec.get("scanner_id", "Visitor"),
-            rec.get("location_name", rec["sample_name"]),
             rec.get("latitude", ""),
             rec.get("longitude", ""),
             rec.get("source_type", "General"),
@@ -1099,17 +1066,16 @@ def build_full_history_csv(records: list[dict]) -> str:
 
 def build_report_txt(record: dict, area_stats: dict) -> str:
     return (
-        "=== AquaVision AI — Su və Konum Analiz Hesabatı ===\n"
+        "=== AquaVision AI — Su və GPS Konum Analiz Hesabatı ===\n"
         f"Tarix / Saat: {record['time']}\n"
         f"Scanner ID: {record.get('scanner_id', 'Visitor')}\n"
-        f"Konum / Ərazi: {record.get('location_name', record['sample_name'])}\n"
         f"GPS Koordinatları: {record.get('latitude', 'N/A')}, {record.get('longitude', 'N/A')}\n"
         f"Mənbə Növü: {record.get('source_type', 'General')}\n"
         f"Təmizlik Dərəcəsi: {record['purity']}% | Çirklilik Dərəcəsi: {round(100.0 - record['purity'], 1)}%\n"
         f"Status: {record['status']}\n"
         f"Təxmini pH: {record['ph']} | TDS: {record['tds']} mq/L | Bulanıqlıq: {record['turbidity_ntu']} NTU\n"
-        "\n--- Ərazi üzrə Ortalama Statistika ---\n"
-        f"Ərazi: {area_stats['area_label']} (Skan sayı: {area_stats['count']})\n"
+        "\n--- Koordinat üzrə Ortalama Statistika ---\n"
+        f"Koordinat: {area_stats['area_label']} (Skan sayı: {area_stats['count']})\n"
         f"Ortalama Təmizlik: {area_stats['avg_purity']}% | Ortalama Çirklilik: {area_stats['avg_pollution']}%\n"
         f"Təmiz nümunələr: {area_stats['clean_count']} ({area_stats['clean_share']}%) | "
         f"Çirkli nümunələr: {area_stats['polluted_count']} ({area_stats['polluted_share']}%)\n"
@@ -1122,7 +1088,7 @@ def build_report_json(record: dict, area_stats: dict) -> str:
     payload = {
         "scan": record,
         "regional_statistics": {
-            "area_label": area_stats["area_label"],
+            "coordinates": area_stats["area_label"],
             "sample_count": area_stats["count"],
             "avg_purity_pct": area_stats["avg_purity"],
             "avg_pollution_pct": area_stats["avg_pollution"],
@@ -1178,12 +1144,11 @@ def build_simple_pdf_bytes(lines: list[str]) -> bytes:
 
 def build_report_pdf(record: dict, area_stats: dict) -> bytes:
     lines = [
-        "AquaVision AI - Water & Location Quality Act",
+        "AquaVision AI - Water & GPS Quality Act",
         "--------------------------------------------------",
         f"Timestamp: {record['time']} | Scanner: {record.get('scanner_id', 'Visitor')}",
-        f"Location Point: {record.get('location_name', record['sample_name'])}",
-        f"Source Type: {record.get('source_type', 'General')}",
         f"GPS Coordinates: {record.get('latitude', 'N/A')}, {record.get('longitude', 'N/A')}",
+        f"Source Type: {record.get('source_type', 'General')}",
         f"Purity: {record['purity']}% | Pollution: {round(100.0 - record['purity'], 1)}%",
         f"pH: {record['ph']} | TDS: {record['tds']} mg/L | Turbidity: {record['turbidity_ntu']} NTU",
         f"Organic Risk: {record['organic_risk']} | Heavy Metal Risk: {record['metal_risk']}",
@@ -1198,7 +1163,7 @@ def build_report_pdf(record: dict, area_stats: dict) -> bytes:
 
 def build_qr_passport_image(record: dict, area_stats: dict) -> Image.Image:
     payload_str = (
-        f"AquaVision QR Passport | Loc: {record.get('location_name', record['sample_name'])} | "
+        f"AquaVision QR | GPS: {record.get('latitude')}, {record.get('longitude')} | "
         f"Purity: {record['purity']}% | AreaAvg: {area_stats['avg_purity']}% | pH: {record['ph']} | TDS: {record['tds']}"
     )
     digest = list(payload_str.encode("utf-8"))
@@ -1265,20 +1230,17 @@ def render_tts_player(text_to_read: str):
 def format_history_context(history: list[dict], limit: int = 35) -> str:
     if not history:
         return ""
-    lines = ["Stored Water Scan History & Locations (most recent first):"]
+    lines = ["Stored Water Scan History & GPS Coordinates (most recent first):"]
     for idx, rec in enumerate(history[:limit], start=1):
-        loc = rec.get("location_name") or rec["sample_name"]
-        gps = ""
-        if rec.get("latitude") is not None and rec.get("longitude") is not None:
-            gps = f" [GPS: {rec['latitude']:.4f}, {rec['longitude']:.4f}]"
+        gps = format_coord_pair(rec.get("latitude"), rec.get("longitude"))
         lines.append(
-            f"{idx}. [{rec['time']}] Scanner={rec.get('scanner_id', 'Visitor')} | Location={loc}{gps} | "
+            f"{idx}. [{rec['time']}] Scanner={rec.get('scanner_id', 'Visitor')} | GPS={gps} | "
             f"Source={rec.get('source_type', 'General')} | Purity={rec['purity']}% | "
             f"Pollution={round(100.0 - rec['purity'], 1)}% | pH={rec['ph']} | "
             f"TDS={rec['tds']} mg/L | Turbidity={rec['turbidity_ntu']} NTU | Status={rec['status']}"
         )
 
-    grouped_lines = ["\nRegional Area Summaries (grouped by same/nearby area within 2 km):"]
+    grouped_lines = ["\nRegional Coordinate Summaries (grouped within 2 km):"]
     visited = []
     for rec in history[:limit]:
         if any(is_same_or_nearby_area(rec, v) for v in visited):
@@ -1286,7 +1248,7 @@ def format_history_context(history: list[dict], limit: int = 35) -> str:
         visited.append(rec)
         stats = compute_area_statistics(rec, history)
         grouped_lines.append(
-            f"- Area '{stats['area_label']}': Scans={stats['count']}, AvgPurity={stats['avg_purity']}%, "
+            f"- GPS '{stats['area_label']}': Scans={stats['count']}, AvgPurity={stats['avg_purity']}%, "
             f"AvgPollution={stats['avg_pollution']}%, CleanCount={stats['clean_count']}, "
             f"PollutedCount={stats['polluted_count']}, AvgPH={stats['avg_ph']}, AvgTDS={stats['avg_tds']} mg/L"
         )
@@ -1334,7 +1296,7 @@ transform = transforms.Compose([
 
 
 # ==========================================
-# 4. MAIN INTERFACE, GPS PERMISSION ON EVERY PHOTO + GPS BUTTON, MAP & TABS
+# 4. MAIN INTERFACE (PURE GPS COORDINATES ONLY — NO LOCATION NAMES)
 # ==========================================
 main_col, ai_col = st.columns([0.67, 0.33], gap="medium")
 
@@ -1352,35 +1314,14 @@ with main_col:
     ])
 
     with tabs[0]:
-        saved_locations = get_saved_locations(st.session_state.scan_history)
-
-        loc_c1, loc_c2 = st.columns([0.55, 0.45])
-        with loc_c2:
+        top_c1, top_c2 = st.columns([0.55, 0.45])
+        with top_c1:
             source_type = st.selectbox(t["source_type_label"], t["source_types"])
-            gps_btn_label = "🔄 GPS-i Yenilə" if (st.session_state.auto_gps_lat is not None and st.session_state.auto_gps_lon is not None) else "📍 GPS-i Aktiv Et"
+        with top_c2:
+            gps_btn_label = "🔄 GPS-i Yenilə" if is_valid_coord_pair(st.session_state.auto_gps_lat, st.session_state.auto_gps_lon) else "📍 GPS-i Aktiv Et"
             if st.button(gps_btn_label, key="activate_gps_btn", use_container_width=True):
                 st.session_state.gps_request_trigger += 1
                 st.session_state.auto_gps_error = ""
-
-        lat_val = st.session_state.auto_gps_lat
-        lon_val = st.session_state.auto_gps_lon
-
-        with loc_c1:
-            if saved_locations:
-                selected_saved_loc = st.selectbox(
-                    t["saved_loc_label"],
-                    [t["new_loc_option"]] + saved_locations,
-                    key="saved_location_selector"
-                )
-            else:
-                selected_saved_loc = t["new_loc_option"]
-
-            default_loc_text = "" if selected_saved_loc == t["new_loc_option"] else selected_saved_loc
-            location_input = st.text_input(
-                t["sample_note_label"],
-                value=default_loc_text,
-                placeholder="Boş qalsa GPS konum nöqtəsi yazılır"
-            )
 
         option = st.radio(t["input_method"], (t["upload_gallery"], t["use_camera"]), horizontal=True)
 
@@ -1395,11 +1336,11 @@ with main_col:
             raw_img_bytes = image_file.getvalue()
             photo_sig = f"{len(raw_img_bytes)}:{hash(raw_img_bytes[:512])}"
 
-        if st.session_state.gps_request_trigger > 0 or photo_sig is not None or (lat_val is None or lon_val is None):
+        if st.session_state.gps_request_trigger > 0 or photo_sig is not None or not is_valid_coord_pair(st.session_state.auto_gps_lat, st.session_state.auto_gps_lon):
             components.html(
                 f"""
                 <div id="gpsLivePrompt_{st.session_state.gps_request_trigger}_{photo_sig or 'idle'}" style="padding:8px 12px;border-radius:10px;background:rgba(56,189,248,0.14);color:#7dd3fc;font-size:13px;font-family:Inter,sans-serif;">
-                  🛰️ Cihazın GPS məkanı soruşulur... Brauzerdə "İcazə ver / Allow" seçin.
+                  🛰️ Cihazın GPS koordinatları soruşulur... Brauzerdə "İcazə ver / Allow" seçin.
                 </div>
                 <script>
                 (function() {{
@@ -1409,14 +1350,14 @@ with main_col:
 
                   if (!navigator.geolocation) {{
                     el.style.color = "#fcd34d";
-                    el.textContent = "ℹ️ Brauzer GPS dəstəkləmir.";
+                    el.textContent = "⚠️ Brauzer GPS dəstəkləmir. Aşağıdakı Enlik/Uzunluq xanalarına koordinatı yazın.";
                     return;
                   }}
 
                   navigator.geolocation.getCurrentPosition(
                     function(pos) {{
-                      const lat = Number(pos.coords.latitude).toFixed(4);
-                      const lon = Number(pos.coords.longitude).toFixed(4);
+                      const lat = Number(pos.coords.latitude).toFixed(5);
+                      const lon = Number(pos.coords.longitude).toFixed(5);
                       const curLat = url.searchParams.get("gps_lat");
                       const curLon = url.searchParams.get("gps_lon");
                       url.searchParams.set("gps_lat", lat);
@@ -1425,12 +1366,12 @@ with main_col:
                         topWin.location.replace(url.toString());
                       }} else {{
                         el.style.color = "#86efac";
-                        el.textContent = "🛰️ GPS konum yeniləndi: " + lat + ", " + lon;
+                        el.textContent = "🛰️ Real GPS koordinat alındı: " + lat + ", " + lon;
                       }}
                     }},
                     function(err) {{
                       el.style.color = "#fcd34d";
-                      el.textContent = "ℹ️ GPS icazəsi verilmədi (" + err.message + "). Məkan icazəsini açıb yenidən cəhd edin.";
+                      el.textContent = "⚠️ Brauzer GPS icazəsi vermədi (" + err.message + "). Aşağıdan koordinatı birbaşa yaza bilərsiniz.";
                     }},
                     {{ enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }}
                   );
@@ -1440,40 +1381,49 @@ with main_col:
                 height=46,
             )
 
-        if lat_val is not None and lon_val is not None:
-            st.success(f"🛰️ GPS Konum Aktivdir — Enlik: `{lat_val:.4f}`, Uzunluq: `{lon_val:.4f}`")
+        lat_val = st.session_state.auto_gps_lat
+        lon_val = st.session_state.auto_gps_lon
+
+        if is_valid_coord_pair(lat_val, lon_val):
+            st.success(f"🛰️ Aktiv GPS Koordinatları — Enlik (Lat): `{lat_val:.5f}`, Uzunluq (Lon): `{lon_val:.5f}`")
         else:
-            st.caption("ℹ️ Şəkil çəkərkən/yükləyərkən və ya **GPS-i Aktiv Et** düyməsinə basdıqda cihazın konum koordinatları soruşulur.")
+            st.warning("⚠️ Brauzer GPS-i hələ aktiv deyil. Xəritədə görünməsi üçün **GPS-i Aktiv Et** düyməsini sıxın və ya aşağıda real koordinatları daxil edin:")
+            man_c1, man_c2 = st.columns(2)
+            with man_c1:
+                manual_lat = st.number_input("Enlik (Latitude)", min_value=-90.0, max_value=90.0, value=0.0, format="%.5f", key="manual_lat_box")
+            with man_c2:
+                manual_lon = st.number_input("Uzunluq (Longitude)", min_value=-180.0, max_value=180.0, value=0.0, format="%.5f", key="manual_lon_box")
+            if is_valid_coord_pair(manual_lat, manual_lon):
+                lat_val = round_coord(manual_lat, 5)
+                lon_val = round_coord(manual_lon, 5)
+                st.session_state.auto_gps_lat = lat_val
+                st.session_state.auto_gps_lon = lon_val
+                st.success(f"🛰️ Koordinatlar təyin edildi — Lat: `{lat_val:.5f}`, Lon: `{lon_val:.5f}`")
 
         if image_file is not None:
             img_pil = Image.open(image_file).convert("RGB")
             st.image(img_pil, caption=t["sample_caption"], use_container_width=True)
 
-            if st.button(t["analyze_btn"], use_container_width=True):
-                with st.spinner("Piksel-piksel analiz və GPS konum statistikası hesablanır..."):
-                    water_ok, water_conf = is_likely_water_sample(img_pil)
-                    if not water_ok:
-                        st.warning(f"{t['not_water_warning']} ({int(water_conf * 100)}%)")
-                    else:
-                        user_custom_loc = location_input.strip()
-                        if user_custom_loc and not user_custom_loc.lower().startswith(("camera", "whatsapp", "img", "image")):
-                            clean_loc_name = user_custom_loc
+            if not is_valid_coord_pair(lat_val, lon_val):
+                st.error("⛔ Xəritədə nöqtə düşməsi üçün real koordinat (Lat, Lon) mütləqdir! Yuxarıda GPS-i aktiv edin və ya Enlik/Uzunluq daxil edin.")
+            else:
+                if st.button(t["analyze_btn"], use_container_width=True):
+                    with st.spinner("Piksel-piksel analiz və GPS koordinat statistikası hesablanır..."):
+                        water_ok, water_conf = is_likely_water_sample(img_pil)
+                        if not water_ok:
+                            st.warning(f"{t['not_water_warning']} ({int(water_conf * 100)}%)")
                         else:
-                            clean_loc_name = format_gps_location_label(lat_val, lon_val, "GPS Konumu")
-
-                        analysis_record = run_full_sample_analysis(
-                            img_pil=img_pil,
-                            sample_title=clean_loc_name,
-                            location_name=clean_loc_name,
-                            source_type=source_type,
-                            lat_val=lat_val,
-                            lon_val=lon_val,
-                            scanner_id=st.session_state.visitor_id,
-                        )
-                        insert_scan_db(analysis_record)
-                        st.session_state.last_analysis = analysis_record
-                        st.session_state.scan_history = load_scans_from_db(limit=500)
-                        st.session_state.scan_count = len(st.session_state.scan_history)
+                            analysis_record = run_full_sample_analysis(
+                                img_pil=img_pil,
+                                source_type=source_type,
+                                lat_val=lat_val,
+                                lon_val=lon_val,
+                                scanner_id=st.session_state.visitor_id,
+                            )
+                            insert_scan_db(analysis_record)
+                            st.session_state.last_analysis = analysis_record
+                            st.session_state.scan_history = load_scans_from_db(limit=500)
+                            st.session_state.scan_count = len(st.session_state.scan_history)
 
         if st.session_state.last_analysis is not None:
             last = st.session_state.last_analysis
@@ -1489,20 +1439,20 @@ with main_col:
 
             st.markdown("---")
             if area_stats["count"] == 1:
-                st.subheader(f"📍 Konum Statistikası (İlkin Məlumat): {area_stats['area_label']}")
-                st.caption("Bu konum üzrə ilk nümunə yaddaşa yazıldı. Yaxınlıqda yeni nümunə çəkildikdə ərazi üzrə müqayisəli orta göstəricilər avtomatik yenilənəcək.")
+                st.subheader(f"📍 Koordinat Statistikası (İlkin Məlumat): {area_stats['area_label']}")
+                st.caption("Bu koordinat üzrə ilk nümunə yaddaşa yazıldı. Yaxınlıqda yeni nümunə çəkildikdə orta göstəricilər avtomatik yenilənəcək.")
             else:
-                st.subheader(f"📍 Konum və Yaxınlıq Statistikası ({area_stats['count']} nümunə): {area_stats['area_label']}")
-                st.caption("Eyni konum və ya ~2 km radiusda olan yaxın nümunələr əsasında hesablanıb.")
+                st.subheader(f"📍 Koordinat və Yaxınlıq Statistikası ({area_stats['count']} nümunə): {area_stats['area_label']}")
+                st.caption("Eyni koordinat və ya ~2 km radiusda olan yaxın nümunələr əsasında hesablanıb.")
 
             st.info(
-                f"**{area_stats['verdict']}** — Bu ərazidəki suların ortalama təmizlik dərəcəsi "
+                f"**{area_stats['verdict']}** — Bu koordinatdakı suların ortalama təmizlik dərəcəsi "
                 f"**{area_stats['avg_purity']}%**, çirklilik dərəcəsi isə **{area_stats['avg_pollution']}%** təşkil edir "
                 f"(Təmiz nümunə: **{area_stats['clean_count']}**, Çirkli nümunə: **{area_stats['polluted_count']}**)."
             )
 
             ak1, ak2, ak3, ak4 = st.columns(4)
-            ak1.metric("Konum Skan Sayı", f"{area_stats['count']}")
+            ak1.metric("Koordinat Skan Sayı", f"{area_stats['count']}")
             ak2.metric("Orta Təmizlik", f"{area_stats['avg_purity']}%")
             ak3.metric("Orta Çirklilik", f"{area_stats['avg_pollution']}%")
             ak4.metric("Orta pH / TDS", f"{area_stats['avg_ph']} / {area_stats['avg_tds']}")
@@ -1585,7 +1535,7 @@ with main_col:
             st.markdown("---")
             chem_table_data = {
                 "Parametr": [
-                    "Konum / Ərazi",
+                    "GPS Koordinatları",
                     "pH Səviyyəsi",
                     "TDS (Minerallaşma)",
                     "Bulanıqlıq (Turbidity)",
@@ -1593,16 +1543,16 @@ with main_col:
                     "Ağır Metal Riski",
                 ],
                 "Qiymət": [
-                    f"{last.get('location_name', last['sample_name'])}",
+                    f"{format_coord_pair(last.get('latitude'), last.get('longitude'))}",
                     f"{last['ph']}",
                     f"{last['tds']} mq/L",
                     f"{last['turbidity_ntu']} NTU",
                     last["organic_risk"],
                     last["metal_risk"],
                 ],
-                "Norma Limit": ["Yaddaşda saxlanılıb", "6.5 – 8.5", "< 500 mq/L", "< 1.0 NTU", "Aşağı", "Təhlükəsiz"],
+                "Norma Limit": ["Xəritədə aktiv", "6.5 – 8.5", "< 500 mq/L", "< 1.0 NTU", "Aşağı", "Təhlükəsiz"],
                 "Status": [
-                    "Aktiv Konum",
+                    "Real Koordinat",
                     "Normal" if 6.5 <= last["ph"] <= 8.5 else "Kənarlaşma",
                     "İdeal" if last["tds"] < 500 else "Yüksək",
                     "Təmiz" if last["turbidity_ntu"] < 1.0 else "Bulanıq",
@@ -1660,8 +1610,7 @@ with main_col:
             filtered_history = [
                 r for r in st.session_state.scan_history
                 if not search_q
-                or search_q in r.get("location_name", "").lower()
-                or search_q in r["sample_name"].lower()
+                or search_q in format_coord_pair(r.get("latitude"), r.get("longitude")).lower()
                 or search_q in r.get("scanner_id", "").lower()
                 or search_q in r.get("source_type", "").lower()
                 or search_q in r["status"].lower()
@@ -1671,7 +1620,7 @@ with main_col:
                 history_rows = {
                     "Vaxt": [r["time"] for r in filtered_history],
                     "Scanner": [r.get("scanner_id", "Visitor") for r in filtered_history],
-                    "Konum": [r.get("location_name", r["sample_name"]) for r in filtered_history],
+                    "GPS Koordinat (Lat, Lon)": [format_coord_pair(r.get("latitude"), r.get("longitude")) for r in filtered_history],
                     "Mənbə": [r.get("source_type", "General") for r in filtered_history],
                     "Təmizlik (%)": [r["purity"] for r in filtered_history],
                     "Çirklilik (%)": [round(100.0 - r["purity"], 1) for r in filtered_history],
@@ -1707,7 +1656,7 @@ with main_col:
         unique_scanners = sorted({r.get("scanner_id") or "Visitor" for r in all_scans}) if all_scans else []
         geo_records = [
             r for r in all_scans
-            if r.get("latitude") is not None and r.get("longitude") is not None
+            if is_valid_coord_pair(r.get("latitude"), r.get("longitude"))
         ]
 
         st.markdown("### ⚡ Aktiv / Son İstifadəçi Skanları (Canlı Lent)")
@@ -1716,7 +1665,7 @@ with main_col:
             st.caption(
                 f"Ümumi qeydə alınmış skan: **{len(all_scans)}** | "
                 f"Aktiv/Qeyd olunmuş skaner sayı: **{len(unique_scanners)}** | "
-                f"Xəritədə konum nöqtəsi: **{len(geo_records)}**"
+                f"Xəritədə koordinat nöqtəsi: **{len(geo_records)}**"
             )
         with act_c2:
             if st.button("🔄 Yeni Skanları Gətir", key="refresh_live_scans_btn"):
@@ -1730,7 +1679,7 @@ with main_col:
             live_feed_table = {
                 "Vaxt": [r["time"] for r in recent_feed],
                 "İstifadəçi / Skaner": [r.get("scanner_id", "Visitor") for r in recent_feed],
-                "Konum": [r.get("location_name", r["sample_name"]) for r in recent_feed],
+                "GPS Koordinat (Lat, Lon)": [format_coord_pair(r.get("latitude"), r.get("longitude")) for r in recent_feed],
                 "Mənbə": [r.get("source_type", "General") for r in recent_feed],
                 "Vəziyyət": [
                     f"🟢 Təmiz ({r['purity']}%)" if r["purity"] >= 75.0 else (
@@ -1739,25 +1688,19 @@ with main_col:
                     for r in recent_feed
                 ],
                 "pH / TDS": [f"{r['ph']} / {r['tds']}" for r in recent_feed],
-                "GPS Konum": [
-                    f"{r['latitude']:.4f}, {r['longitude']:.4f}"
-                    if r.get("latitude") is not None and r.get("longitude") is not None
-                    else "GPS yoxdur"
-                    for r in recent_feed
-                ],
             }
             st.table(live_feed_table)
         else:
             st.info("Hələ heç bir skan daxil edilməyib. Linki açan hər kəs skan etdikcə nəticələr burada görünəcək.")
 
         st.markdown("---")
-        st.markdown(f"### 📍 GPS Konum Xəritəsi ({len(geo_records)} konum nöqtəsi)")
+        st.markdown(f"### 📍 Real GPS Koordinat Xəritəsi ({len(geo_records)} nöqtə)")
         st.caption("🟢 Yaşıl: Təmiz (≥75%) | 🟡 Sarı: Orta (55%–74.9%) | 🔴 Qırmızı: Çirkli (<55%) — Xarici dalğa halqaları suyun təmizlik/çirklilik səviyyəsini təsvir edir.")
 
         if geo_records:
             lats = [float(r["latitude"]) for r in geo_records]
             lons = [float(r["longitude"]) for r in geo_records]
-            locs = [r.get("location_name") or format_gps_location_label(r["latitude"], r["longitude"]) for r in geo_records]
+            coord_labels = [format_coord_pair(r["latitude"], r["longitude"]) for r in geo_records]
             scanners_list = [r.get("scanner_id") or "Visitor" for r in geo_records]
             purs = [float(r["purity"]) for r in geo_records]
             pols = [round(100.0 - p, 1) for p in purs]
@@ -1776,13 +1719,13 @@ with main_col:
             band_labels = [classify_water_band(p)[2] for p in purs]
 
             hover_texts = [
-                f"<b>{loc}</b> [{band}]<br>Skaner: {sc}<br>Vaxt: {tm}<br>Mənbə: {src}<br>"
-                f"Təmizlik: {pur}% | Çirklilik: {pol}%<br>GPS: {la:.4f}, {lo:.4f}"
-                for loc, band, sc, tm, src, pur, pol, la, lo in zip(
-                    locs, band_labels, scanners_list, times_list, sources_list, purs, pols, lats, lons
+                f"<b>{crd}</b> [{band}]<br>Skaner: {sc}<br>Vaxt: {tm}<br>Mənbə: {src}<br>"
+                f"Təmizlik: {pur}% | Çirklilik: {pol}%"
+                for crd, band, sc, tm, src, pur, pol in zip(
+                    coord_labels, band_labels, scanners_list, times_list, sources_list, purs, pols
                 )
             ]
-            short_labels = [f"{sc} · {loc} ({pur}%)" for sc, loc, pur in zip(scanners_list, locs, purs)]
+            short_labels = [f"{sc} · {crd} ({pur}%)" for sc, crd, pur in zip(scanners_list, coord_labels, purs)]
 
             fig_map = go.Figure()
 
@@ -1804,7 +1747,7 @@ with main_col:
                 lat=lats,
                 lon=lons,
                 mode="markers+text",
-                name="Konum Nöqtələri",
+                name="GPS Nöqtələri",
                 marker=dict(
                     size=16,
                     color=core_colors,
@@ -1830,11 +1773,12 @@ with main_col:
             )
             st.plotly_chart(fig_map, use_container_width=True)
 
-            st.markdown("### 📋 Hamı üçün Ümumi (Public) GPS Konum Cədvəli")
+            st.markdown("### 📋 Hamı üçün Ümumi (Public) GPS Koordinat Cədvəli")
             public_geo_table = {
                 "Vaxt": times_list,
                 "Skaner ID": scanners_list,
-                "Konum": locs,
+                "Lat": [round(la, 5) for la in lats],
+                "Lon": [round(lo, 5) for lo in lons],
                 "Mənbə": sources_list,
                 "Vəziyyət": [
                     f"🟢 Təmiz ({p}%)" if p >= 75.0 else (f"🟡 Orta ({p}%)" if p >= 55.0 else f"🔴 Çirkli ({p}%)")
@@ -1842,14 +1786,12 @@ with main_col:
                 ],
                 "Təmizlik (%)": purs,
                 "Çirklilik (%)": pols,
-                "Lat": [round(la, 4) for la in lats],
-                "Lon": [round(lo, 4) for lo in lons],
             }
             st.table(public_geo_table)
         else:
             st.info(
-                "Hələ ki GPS konum nöqtəsi qeydə alınmış skan yoxdur. "
-                "Skan səhifəsində **GPS-i Aktiv Et** düyməsinə basın və ya şəkil çəkərkən/yükləyərkən konum icazəsinə **Allow** verin."
+                "Hələ ki real GPS koordinatı qeydə alınmış skan yoxdur. "
+                "Skan səhifəsində **GPS-i Aktiv Et** düyməsinə basın və ya Enlik/Uzunluq daxil edib nümunə analiz edin."
             )
 
         if auto_poll_live:
@@ -1857,18 +1799,18 @@ with main_col:
             st.rerun()
 
         st.markdown("---")
-        if st.session_state.scan_history:
+        if geo_records:
             area_groups = []
             seen_refs = []
-            for rec in st.session_state.scan_history:
+            for rec in geo_records:
                 if any(is_same_or_nearby_area(rec, s) for s in seen_refs):
                     continue
                 seen_refs.append(rec)
-                area_groups.append(compute_area_statistics(rec, st.session_state.scan_history))
+                area_groups.append(compute_area_statistics(rec, geo_records))
 
-            st.markdown("### 📊 Yaddaşdakı Konumlar üzrə Ortalama Təmizlik və Çirklilik")
+            st.markdown("### 📊 Koordinatlar üzrə Ortalama Təmizlik və Çirklilik")
             area_table = {
-                "Konum / Ərazi": [g["area_label"] for g in area_groups],
+                "GPS Koordinat": [g["area_label"] for g in area_groups],
                 "Skan Sayı": [g["count"] for g in area_groups],
                 "Orta Təmizlik (%)": [g["avg_purity"] for g in area_groups],
                 "Orta Çirklilik (%)": [g["avg_pollution"] for g in area_groups],
@@ -1894,7 +1836,7 @@ with main_col:
             ])
             fig_area_bar.update_layout(
                 barmode="group",
-                title="Konumlar üzrə Təmizlik və Çirklilik Müqayisəsi (%)",
+                title="Koordinatlar üzrə Təmizlik və Çirklilik Müqayisəsi (%)",
                 height=270,
                 paper_bgcolor="rgba(0,0,0,0)",
                 plot_bgcolor="rgba(0,0,0,0)",
@@ -1913,8 +1855,8 @@ with main_col:
         if before_img_file is not None and after_img_file is not None:
             b_pil = Image.open(before_img_file).convert("RGB")
             a_pil = Image.open(after_img_file).convert("RGB")
-            b_res = run_full_sample_analysis(b_pil, "Before", format_gps_location_label(lat_val, lon_val, "Before"), "General", lat_val, lon_val, st.session_state.visitor_id)
-            a_res = run_full_sample_analysis(a_pil, "After", format_gps_location_label(lat_val, lon_val, "After"), "General", lat_val, lon_val, st.session_state.visitor_id)
+            b_res = run_full_sample_analysis(b_pil, "General", lat_val, lon_val, st.session_state.visitor_id)
+            a_res = run_full_sample_analysis(a_pil, "General", lat_val, lon_val, st.session_state.visitor_id)
 
             p_col1, p_col2 = st.columns(2)
             with p_col1:
@@ -1961,33 +1903,34 @@ with main_col:
 
         st.markdown("---")
         st.markdown("### 📦 Kütləvi (Batch) Nümunə Analizi")
-        batch_loc = st.text_input("Kütləvi skan üçün məkan adı (istəyə bağlı)", placeholder="Boş qalsa GPS konum nöqtəsi yazılır", key="batch_loc_input")
         batch_files = st.file_uploader(
-            "Eyni anda bir neçə su nümunəsi seçin",
+            "Eyni anda bir neçə su nümunəsi seçin (aktiv GPS koordinatı ilə yazılacaq)",
             type=["jpg", "png", "jpeg"],
             accept_multiple_files=True,
             key="batch_uploader"
         )
-        if batch_files and st.button("⚡ Bütün Seçilmiş Nümunələri Analiz Et", use_container_width=True):
-            batch_rows = []
-            for idx_b, bf in enumerate(batch_files, start=1):
-                b_img = Image.open(bf).convert("RGB")
-                b_loc = batch_loc.strip() if batch_loc.strip() else format_gps_location_label(lat_val, lon_val, f"Konum #{idx_b}")
-                rec = run_full_sample_analysis(b_img, b_loc, b_loc, source_type, lat_val, lon_val, st.session_state.visitor_id)
-                insert_scan_db(rec)
-                st.session_state.last_analysis = rec
-                batch_rows.append(rec)
+        if batch_files:
+            if not is_valid_coord_pair(lat_val, lon_val):
+                st.error("⛔ Kütləvi skan üçün də real GPS koordinatı (Lat, Lon) aktiv olmalıdır.")
+            elif st.button("⚡ Bütün Seçilmiş Nümunələri Analiz Et", use_container_width=True):
+                batch_rows = []
+                for bf in batch_files:
+                    b_img = Image.open(bf).convert("RGB")
+                    rec = run_full_sample_analysis(b_img, source_type, lat_val, lon_val, st.session_state.visitor_id)
+                    insert_scan_db(rec)
+                    st.session_state.last_analysis = rec
+                    batch_rows.append(rec)
 
-            st.session_state.scan_history = load_scans_from_db(limit=500)
-            st.session_state.scan_count = len(st.session_state.scan_history)
-            st.success(f"{len(batch_rows)} nümunə analiz edildi və ortaq VBİS-ə yazıldı.")
-            st.table({
-                "Konum": [r["location_name"] for r in batch_rows],
-                "Təmizlik (%)": [r["purity"] for r in batch_rows],
-                "Çirklilik (%)": [round(100.0 - r["purity"], 1) for r in batch_rows],
-                "pH": [r["ph"] for r in batch_rows],
-                "TDS (mq/L)": [r["tds"] for r in batch_rows],
-            })
+                st.session_state.scan_history = load_scans_from_db(limit=500)
+                st.session_state.scan_count = len(st.session_state.scan_history)
+                st.success(f"{len(batch_rows)} nümunə `{format_coord_pair(lat_val, lon_val)}` koordinatı ilə analiz edildi.")
+                st.table({
+                    "GPS Koordinat": [r["location_name"] for r in batch_rows],
+                    "Təmizlik (%)": [r["purity"] for r in batch_rows],
+                    "Çirklilik (%)": [round(100.0 - r["purity"], 1) for r in batch_rows],
+                    "pH": [r["ph"] for r in batch_rows],
+                    "TDS (mq/L)": [r["tds"] for r in batch_rows],
+                })
 
         st.markdown("---")
         lab_ref_data = {
@@ -2010,7 +1953,7 @@ with main_col:
         st.write(t["purify_sodis"])
 
         st.markdown("---")
-        st.subheader("📲 Mənbə üçün QR Keyfiyyət Pasportu")
+        st.subheader("📲 GPS Koordinat üçün QR Keyfiyyət Pasportu")
         if st.session_state.last_analysis is not None:
             cur_rec = st.session_state.last_analysis
             cur_stats = compute_area_statistics(cur_rec, st.session_state.scan_history)
@@ -2020,8 +1963,8 @@ with main_col:
                 st.image(qr_img, caption=f"QR Pasport: {cur_stats['area_label']}", use_container_width=True)
             with qr_c2:
                 st.info(
-                    f"**Konum:** {cur_stats['area_label']}\n\n"
-                    f"**Ərazi Orta Təmizliyi:** {cur_stats['avg_purity']}% | **Çirklilik:** {cur_stats['avg_pollution']}%\n\n"
+                    f"**GPS Koordinat:** {cur_stats['area_label']}\n\n"
+                    f"**Koordinat Orta Təmizliyi:** {cur_stats['avg_purity']}% | **Çirklilik:** {cur_stats['avg_pollution']}%\n\n"
                     f"**Son Nümunə:** {cur_rec['purity']}% təmizlik, pH {cur_rec['ph']}, TDS {cur_rec['tds']} mq/L\n\n"
                     f"**Yekun Rəy:** {cur_stats['verdict']}"
                 )
@@ -2066,7 +2009,7 @@ with main_col:
 
 
 # ==========================================
-# 5. GEMINI CHAT ENGINE (AUTO VOICE + TTS + AREA STATS)
+# 5. GEMINI CHAT ENGINE (AUTO VOICE + TTS + GPS STATS)
 # ==========================================
 with ai_col:
     st.subheader(t["chat_title"])
@@ -2141,9 +2084,9 @@ with ai_col:
         if st.session_state.scan_history:
             latest = st.session_state.scan_history[0]
             stats = compute_area_statistics(latest, st.session_state.scan_history)
-            if any(k in text_lower for k in ["history", "scan", "last", "area", "location", "məkan", "ərazi", "tarix", "son", "analiz", "statistika"]):
+            if any(k in text_lower for k in ["history", "scan", "last", "area", "location", "gps", "koordinat", "tarix", "son", "analiz", "statistika"]):
                 return (
-                    f"Konum: {stats['area_label']} ({stats['count']} skan) — Orta Təmizlik: {stats['avg_purity']}%, "
+                    f"GPS: {stats['area_label']} ({stats['count']} skan) — Orta Təmizlik: {stats['avg_purity']}%, "
                     f"Orta Çirklilik: {stats['avg_pollution']}%, Orta pH: {stats['avg_ph']}, Orta TDS: {stats['avg_tds']} mq/L. "
                     f"{stats['verdict']}."
                 )
@@ -2190,7 +2133,7 @@ with ai_col:
                     contents_payload.append(
                         types.Content(
                             role="user",
-                            parts=[types.Part.from_text(text=f"Use this stored location and scan history automatically when answering questions:\n{history_context_str}")]
+                            parts=[types.Part.from_text(text=f"Use this stored GPS coordinates and scan history automatically when answering questions:\n{history_context_str}")]
                         )
                     )
 
