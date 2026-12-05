@@ -1646,48 +1646,126 @@ with main_col:
                         st.error("Admin şifrəsi yanlışdır.")
 
     with tabs[1]:
-        st.subheader("🗺️ Ərazi Xəritəsi, Müqayisəli Statistika və Before / After Analiz")
-        st.markdown("### 📍 GPS Koordinatlı Su Keyfiyyəti Xəritəsi")
+        st.subheader("🗺️ Ümumi GPS Xəritəsi, Təmiz/Çirkli Dalğalanma və Açıq Cədvəl")
 
         geo_records = [
             r for r in st.session_state.scan_history
             if r.get("latitude") is not None and r.get("longitude") is not None
         ]
 
+        st.markdown(f"### 📍 GPS Aktiv Skanların Xəritəsi ({len(geo_records)} nöqtə)")
+        st.caption("🟢 Yaşıl: Təmiz (≥75%) | 🟡 Sarı: Orta (55%–74.9%) | 🔴 Qırmızı: Çirkli (<55%) — Xarici dalğa halqaları suyun təmizlik/çirklilik səviyyəsini təsvir edir.")
+
         if geo_records:
             lats = [float(r["latitude"]) for r in geo_records]
             lons = [float(r["longitude"]) for r in geo_records]
             locs = [r.get("location_name") or r["sample_name"] for r in geo_records]
             purs = [float(r["purity"]) for r in geo_records]
-            colors = [
-                "#22c55e" if p >= 75.0 else ("#f59e0b" if p >= 55.0 else "#ef4444")
-                for p in purs
-            ]
-            labels_txt = [f"{loc} ({pur}%)" for loc, pur in zip(locs, purs)]
+            pols = [round(100.0 - p, 1) for p in purs]
+            times_list = [r["time"] for r in geo_records]
+            sources_list = [r.get("source_type") or "General" for r in geo_records]
 
-            fig_map = go.Figure(go.Scattermap(
+            def classify_water_band(purity_val: float):
+                if purity_val >= 75.0:
+                    return "#22c55e", "rgba(34, 197, 94, 0.24)", "TƏMİZ"
+                if purity_val >= 55.0:
+                    return "#facc15", "rgba(250, 204, 21, 0.26)", "ORTA"
+                return "#ef4444", "rgba(239, 68, 68, 0.28)", "ÇİRKLİ"
+
+            core_colors = [classify_water_band(p)[0] for p in purs]
+            outer_wave_colors = [classify_water_band(p)[1] for p in purs]
+            band_labels = [classify_water_band(p)[2] for p in purs]
+
+            hover_texts = [
+                f"<b>{loc}</b> [{band}]<br>Vaxt: {tm}<br>Mənbə: {src}<br>"
+                f"Təmizlik: {pur}% | Çirklilik: {pol}%<br>Lat: {la:.5f}, Lon: {lo:.5f}"
+                for loc, band, tm, src, pur, pol, la, lo in zip(
+                    locs, band_labels, times_list, sources_list, purs, pols, lats, lons
+                )
+            ]
+            short_labels = [f"{loc} ({pur}% · {band})" for loc, pur, band in zip(locs, purs, band_labels)]
+
+            fig_map = go.Figure()
+
+            fig_map.add_trace(go.Scattermap(
+                lat=lats,
+                lon=lons,
+                mode="markers",
+                name="Su Keyfiyyəti Dalğası",
+                marker=dict(
+                    size=[max(28, int(30 + pol * 0.45)) for pol in pols],
+                    color=outer_wave_colors,
+                    allowoverlap=True
+                ),
+                hoverinfo="skip",
+                showlegend=False
+            ))
+
+            fig_map.add_trace(go.Scattermap(
+                lat=lats,
+                lon=lons,
+                mode="markers",
+                name="Orta Dalğa",
+                marker=dict(
+                    size=[max(20, int(22 + pol * 0.25)) for pol in pols],
+                    color=outer_wave_colors,
+                    allowoverlap=True
+                ),
+                hoverinfo="skip",
+                showlegend=False
+            ))
+
+            fig_map.add_trace(go.Scattermap(
                 lat=lats,
                 lon=lons,
                 mode="markers+text",
-                marker=dict(size=18, color=colors),
-                text=labels_txt,
+                name="Skan Nöqtələri",
+                marker=dict(
+                    size=14,
+                    color=core_colors,
+                    allowoverlap=True
+                ),
+                text=short_labels,
                 textposition="top center",
-                hovertemplate="<b>%{text}</b><br>Lat: %{lat:.5f}, Lon: %{lon:.5f}<extra></extra>"
+                hovertext=hover_texts,
+                hoverinfo="text",
+                showlegend=False
             ))
+
             fig_map.update_layout(
                 map=dict(
-                    style="carto-positron",
+                    style="open-street-map",
                     center=dict(lat=float(np.mean(lats)), lon=float(np.mean(lons))),
-                    zoom=10 if len(lats) == 1 else 6
+                    zoom=11 if len(lats) == 1 else 6
                 ),
-                height=340,
+                height=380,
                 margin=dict(l=10, r=10, t=10, b=10),
                 paper_bgcolor="rgba(0,0,0,0)",
                 font=dict(color="white")
             )
             st.plotly_chart(fig_map, use_container_width=True)
+
+            st.markdown("### 📋 Hamı üçün Ümumi (Public) GPS Skan Cədvəli")
+            public_geo_table = {
+                "Vaxt": times_list,
+                "Məkan / Ərazi": locs,
+                "Mənbə": sources_list,
+                "Vəziyyət": [
+                    f"🟢 Təmiz ({p}%)" if p >= 75.0 else (f"🟡 Orta ({p}%)" if p >= 55.0 else f"🔴 Çirkli ({p}%)")
+                    for p in purs
+                ],
+                "Təmizlik (%)": purs,
+                "Çirklilik (%)": pols,
+                "Enlik (Lat)": [round(la, 5) for la in lats],
+                "Uzunluq (Lon)": [round(lo, 5) for lo in lons],
+            }
+            st.table(public_geo_table)
         else:
-            st.info("Xəritədə nöqtələri görmək üçün '📍 GPS koordinatlarını avtomatik yüklə' xanəsi aktiv ikən skan edin.")
+            st.warning(
+                "Hələ ki GPS koordinatı qeydə alınmış heç bir skan yoxdur. "
+                "Skan səhifəsində **'📍 GPS koordinatlarını avtomatik yüklə'** xanasını işarələyin, "
+                "brauzerdə **İcazə ver (Allow)** düyməsinə basın və sonra yenidən skan edin."
+            )
 
         st.markdown("---")
         if st.session_state.scan_history:
@@ -1716,13 +1794,13 @@ with main_col:
                     name="Orta Təmizlik (%)",
                     x=[g["area_label"] for g in area_groups],
                     y=[g["avg_purity"] for g in area_groups],
-                    marker_color="#38bdf8"
+                    marker_color="#22c55e"
                 ),
                 go.Bar(
                     name="Orta Çirklilik (%)",
                     x=[g["area_label"] for g in area_groups],
                     y=[g["avg_pollution"] for g in area_groups],
-                    marker_color="#f87171"
+                    marker_color="#ef4444"
                 )
             ])
             fig_area_bar.update_layout(
