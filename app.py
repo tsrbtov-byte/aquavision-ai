@@ -100,9 +100,10 @@ TRANSLATIONS = {
         "clean_status": "Status: TƏMİZ VƏ İÇMƏYƏ YARARLI SU",
         "warning_status": "Status: ÇİRKLƏNMİŞ VƏ YA DƏYİŞMİŞ SU AŞKAR EDİLDİ",
         "chat_title": "🤖 Gemini AI Assistent",
-        "chat_subtitle": "Onlayn Gemini Zəkası və Oflayn Ehtiyat Məntiq",
-        "chat_welcome": "Salam! Mən AquaVision AI daxilində işləyən Gemini assistentiyəm. Su analizi, mühəndislik, fizika və digər mövzularda kömək edə bilərəm.",
-        "chat_placeholder": "Mənə istənilən mövzuda sual verin...",
+        "chat_subtitle": "Sürətli Gemini 2.5 Flash & Oflayn Ehtiyat Məntiq",
+        "chat_welcome": "Salam! Mən AquaVision AI daxilində işləyən Gemini assistentiyəm. Su analizi, tarixçə, mühəndislik, fizika və istənilən sərbəst mövzuda ətraflı kömək edə bilərəm.",
+        "chat_placeholder": "Mənə istənilən mövzuda sərbəst sual verin...",
+        "clear_chat_btn": "🧹 Söhbəti Təmizlə",
         "sidebar_nav": "📌 Panel və Alətlər",
         "quick_norms": "📊 Standart İçməli Su Normaları",
         "norm_ph": "İdeal pH Səviyyəsi: 6.5 - 8.5",
@@ -146,9 +147,9 @@ TRANSLATIONS = {
         "context_badge": "📌 Analiz tarixçəsi AI assistentə qoşulub",
         "missing_key_msg": "GEMINI_API_KEY təyin edilməyib. Oflayn ehtiyat cavab işlədilir: '{query}' sorğusu yerli rejimdə qəbul edildi.",
         "sys_instruct": (
-            "You are a helpful, clear, and analytical AI assistant inside AquaVision AI. "
-            "Answer thoroughly across engineering, physics, water quality, and general problem-solving. "
-            "When scan history is provided, use it directly to answer questions about past samples and trends. "
+            "You are a free-ranging, clear, analytical, and helpful AI assistant inside AquaVision AI. "
+            "Answer both general questions across science, engineering, coding, and daily topics AND questions about stored water scan history thoroughly and accurately. "
+            "Do not invent scan measurements that are not in the provided history. "
             "Respond strictly in fluent Azerbaijani."
         )
     },
@@ -171,9 +172,10 @@ TRANSLATIONS = {
         "clean_status": "Status: CLEAN & POTABLE WATER",
         "warning_status": "Status: POLLUTED OR ALTERED WATER DETECTED",
         "chat_title": "🤖 Gemini AI Assistant",
-        "chat_subtitle": "Online Gemini Intelligence & Offline Fallback Logic",
-        "chat_welcome": "Hello! I am the Gemini assistant inside AquaVision AI. I can help with water analysis, engineering, physics, and problem solving.",
-        "chat_placeholder": "Ask me anything...",
+        "chat_subtitle": "Fast Gemini 2.5 Flash & Offline Fallback Logic",
+        "chat_welcome": "Hello! I am the Gemini assistant inside AquaVision AI. I can help with water analysis, scan history, engineering, physics, and general topics.",
+        "chat_placeholder": "Ask me anything freely...",
+        "clear_chat_btn": "🧹 Clear Chat",
         "sidebar_nav": "📌 Panel & Tools",
         "quick_norms": "📊 Drinking Water Standards",
         "norm_ph": "Ideal pH Range: 6.5 - 8.5",
@@ -217,9 +219,9 @@ TRANSLATIONS = {
         "context_badge": "📌 Scan history linked to AI assistant",
         "missing_key_msg": "GEMINI_API_KEY is not set. Using offline fallback for: '{query}'.",
         "sys_instruct": (
-            "You are a helpful, clear, and analytical AI assistant inside AquaVision AI. "
-            "Answer thoroughly across engineering, physics, water quality, and general problem-solving. "
-            "When scan history is provided, use it directly to answer questions about past samples and trends. "
+            "You are a free-ranging, clear, analytical, and helpful AI assistant inside AquaVision AI. "
+            "Answer both general questions across science, engineering, coding, and daily topics AND questions about stored water scan history thoroughly and accurately. "
+            "Do not invent scan measurements that are not in the provided history. "
             "Respond strictly in fluent English."
         )
     },
@@ -242,9 +244,10 @@ TRANSLATIONS = {
         "clean_status": "Статус: ЧИСТАЯ И ПИТЬЕВАЯ ВОДА",
         "warning_status": "Статус: ОБНАРУЖЕНО Загрязнение ИЛИ ИЗМЕНЕНИЕ СОСТАВА",
         "chat_title": "🤖 Gemini AI Ассистент",
-        "chat_subtitle": "Онлайн Gemini и Офлайн Резервная Логика",
-        "chat_welcome": "Здравствуйте! Я ассистент Gemini внутри AquaVision AI. Помогу с анализом воды, физикой, инженерией и решением задач.",
-        "chat_placeholder": "Задайте вопрос...",
+        "chat_subtitle": "Быстрый Gemini 2.5 Flash и Офлайн Резерв",
+        "chat_welcome": "Здравствуйте! Я ассистент Gemini внутри AquaVision AI. Помогу с анализом воды, историей сканирований, физикой, инженерией и любыми свободными вопросами.",
+        "chat_placeholder": "Задайте любой вопрос...",
+        "clear_chat_btn": "🧹 Очистить Чат",
         "sidebar_nav": "📌 Панель и Инструменты",
         "quick_norms": "📊 Стандарты Питьевой Воды",
         "norm_ph": "Идеальный pH: 6.5 - 8.5",
@@ -288,9 +291,9 @@ TRANSLATIONS = {
         "context_badge": "📌 История сканирований подключена к AI ассистенту",
         "missing_key_msg": "GEMINI_API_KEY не задан. Используется офлайн-резерв для запроса: '{query}'.",
         "sys_instruct": (
-            "You are a helpful, clear, and analytical AI assistant inside AquaVision AI. "
-            "Answer thoroughly across engineering, physics, water quality, and general problem-solving. "
-            "When scan history is provided, use it directly to answer questions about past samples and trends. "
+            "You are a free-ranging, clear, analytical, and helpful AI assistant inside AquaVision AI. "
+            "Answer both general questions across science, engineering, coding, and daily topics AND questions about stored water scan history thoroughly and accurately. "
+            "Do not invent scan measurements that are not in the provided history. "
             "Respond strictly in fluent Russian."
         )
     }
@@ -640,18 +643,18 @@ with main_col:
             st.markdown(f"### {t['guide_1_title']}")
             st.info("""
                 🛠️ **Səhra Şəraitində Çoxmərhələli Filtr Hazırlanması:**
-                1. Plastik qabın dibini kəsin.
-                2. Qapağa təmiz parça qoyun.
-                3. Aktiv kömür, narın qum və çınqıl əlavə edin.
-                4. Suyu yuxarıdan tədricən süzün.
+1. Plastik qabın dibini kəsin.
+2. Qapağa təmiz parça qoyun.
+3. Aktiv kömür, narın qum və çınqıl əlavə edin.
+4. Suyu yuxarıdan tədricən süzün.
             """)
         with v_col2:
             st.markdown(f"### {t['guide_2_title']}")
             st.success("""
                 ☀️ **SODIS Yolu ilə Günəş Sterilizasiyası:**
-                1. Şəffaf PET butulka seçin.
-                2. Süzülmüş su ilə doldurub çalxalayın.
-                3. Günəş altında saxlayın (6-24 saat).
+1. Şəffaf PET butulka seçin.
+2. Süzülmüş su ilə doldurub çalxalayın.
+3. Günəş altında saxlayın (6-24 saat).
             """)
 
     with tabs[2]:
@@ -671,13 +674,17 @@ with main_col:
 
 
 # ==========================================
-# 4. GEMINI CHAT ENGINE (HISTORY-AWARE)
+# 4. GEMINI CHAT ENGINE (STREAMING + HISTORY)
 # ==========================================
 with ai_col:
     st.subheader(t["chat_title"])
     st.caption(t["chat_subtitle"])
     if st.session_state.scan_history:
         st.caption(t["context_badge"])
+
+    if st.button(t["clear_chat_btn"], key="clear_chat_btn"):
+        st.session_state.messages = [{"role": "assistant", "content": t["chat_welcome"]}]
+        st.rerun()
 
     def get_offline_fallback(user_text, lang):
         text_lower = user_text.lower()
@@ -738,44 +745,46 @@ with ai_col:
                 ans_text = ""
                 max_retries = 2
 
-                with st.spinner("Cavab hazırlanır..."):
-                    for attempt in range(max_retries + 1):
-                        try:
-                            response = client.models.generate_content(
+                for attempt in range(max_retries + 1):
+                    try:
+                        def stream_generator():
+                            for chunk in client.models.generate_content_stream(
                                 model="gemini-2.5-flash",
                                 contents=contents_payload,
                                 config=types.GenerateContentConfig(
-                                    system_instruction=t["sys_instruct"] + " Keep answers clear and concise unless asked for details.",
-                                    temperature=0.4,
-                                    max_output_tokens=768,
+                                    system_instruction=t["sys_instruct"] + " Provide clear, well-structured, and thorough answers.",
+                                    temperature=0.5,
+                                    max_output_tokens=1400,
                                 )
-                            )
-                            if response.text and response.text.strip():
-                                ans_text = response.text.strip()
-                                break
-                            ans_text = "Model boş cavab qaytardı."
-                            break
-                        except Exception as exc:
-                            err_str = str(exc)
-                            is_overloaded = "503" in err_str or "UNAVAILABLE" in err_str
-                            if is_overloaded and attempt < max_retries:
-                                time.sleep(1.0 * (attempt + 1))
-                                continue
-                            if is_overloaded:
-                                ans_text = (
-                                    "Serverdə müvəqqəti sıxlıq var (503). Bir az sonra yenidən cəhd edin.\n\n"
-                                    + get_offline_fallback(user_input, lang_choice)
-                                )
-                            else:
-                                ans_text = f"Gemini API xətası: {exc}"
-                            break
+                            ):
+                                if getattr(chunk, "text", None):
+                                    yield chunk.text
 
-                st.write(ans_text)
+                        ans_text = st.write_stream(stream_generator())
+                        if not ans_text or not str(ans_text).strip():
+                            ans_text = "Model boş cavab qaytardı."
+                            st.write(ans_text)
+                        break
+                    except Exception as exc:
+                        err_str = str(exc)
+                        is_overloaded = "503" in err_str or "UNAVAILABLE" in err_str
+                        if is_overloaded and attempt < max_retries:
+                            time.sleep(1.0 * (attempt + 1))
+                            continue
+                        if is_overloaded:
+                            ans_text = (
+                                "Serverdə müvəqqəti sıxlıq var (503). Bir az sonra yenidən cəhd edin.\n\n"
+                                + get_offline_fallback(user_input, lang_choice)
+                            )
+                        else:
+                            ans_text = f"Gemini API xətası: {exc}"
+                        st.write(ans_text)
+                        break
             else:
                 ans_text = get_offline_fallback(user_input, lang_choice)
                 st.write(ans_text)
 
-            st.session_state.messages.append({"role": "assistant", "content": ans_text})
+            st.session_state.messages.append({"role": "assistant", "content": str(ans_text)})
 
     st.markdown("---")
     st.markdown("### 📚 Əsas Su Terminləri")
