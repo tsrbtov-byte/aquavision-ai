@@ -52,66 +52,129 @@ GEMINI_API_KEY = get_gemini_api_key()
 
 st.markdown("""
     <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+    html, body, [class*="css"] {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
     .stApp {
-        background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
-        color: #ffffff;
+        background:
+            radial-gradient(circle at 12% 18%, rgba(56, 189, 248, 0.28), transparent 36%),
+            radial-gradient(circle at 86% 14%, rgba(129, 140, 248, 0.25), transparent 38%),
+            radial-gradient(circle at 52% 88%, rgba(20, 184, 166, 0.22), transparent 42%),
+            linear-gradient(145deg, #07131d 0%, #0d2233 48%, #091724 100%);
+        color: #f8fafc;
     }
+
     div[data-testid="stSidebar"] {
-        background-color: #0b171e;
-        border-right: 1px solid #1f3a4b;
+        background: rgba(10, 22, 34, 0.62) !important;
+        backdrop-filter: blur(24px) saturate(180%);
+        -webkit-backdrop-filter: blur(24px) saturate(180%);
+        border-right: 1px solid rgba(255, 255, 255, 0.14);
     }
+
+    div[data-testid="stVerticalBlock"] > div[data-testid="stVerticalBlockBorderWrapper"],
+    div[data-testid="stExpander"],
+    div[data-testid="stAlert"],
+    div[data-testid="stTable"] {
+        background: rgba(255, 255, 255, 0.06);
+        backdrop-filter: blur(20px) saturate(170%);
+        -webkit-backdrop-filter: blur(20px) saturate(170%);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 18px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+
+    div[data-testid="stMetric"] {
+        background: rgba(255, 255, 255, 0.07);
+        backdrop-filter: blur(18px) saturate(175%);
+        -webkit-backdrop-filter: blur(18px) saturate(175%);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 16px;
+        padding: 12px 14px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+
     .stButton>button {
-        background-color: #0088cc;
-        color: white;
-        border-radius: 10px;
-        border: none;
-        padding: 0.7rem 1rem;
-        font-weight: bold;
+        background: linear-gradient(135deg, rgba(14, 165, 233, 0.62), rgba(2, 132, 199, 0.45));
+        backdrop-filter: blur(16px) saturate(180%);
+        -webkit-backdrop-filter: blur(16px) saturate(180%);
+        color: #ffffff;
+        border-radius: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        padding: 0.68rem 1rem;
+        font-weight: 600;
         width: 100%;
-        box-shadow: 0px 4px 10px rgba(0,0,0,0.3);
-        transition: all 0.2s ease;
+        box-shadow: 0 8px 22px rgba(2, 132, 199, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+        transition: all 0.22s ease;
     }
+
     .stButton>button:hover {
-        background-color: #00aaff;
+        background: linear-gradient(135deg, rgba(56, 189, 248, 0.78), rgba(14, 165, 233, 0.60));
+        border-color: rgba(255, 255, 255, 0.42);
         transform: translateY(-1px);
+        box-shadow: 0 12px 26px rgba(56, 189, 248, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.45);
     }
+
     .stTabs [data-baseweb="tab-list"] {
-        gap: 6px;
+        gap: 8px;
         overflow-x: auto;
+        background: rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        padding: 6px;
+        border-radius: 16px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
     }
+
     .stTabs [data-baseweb="tab"] {
-        background-color: #162a35;
-        border-radius: 8px;
-        color: white;
+        background: transparent;
+        border-radius: 12px;
+        color: rgba(248, 250, 252, 0.82);
         padding: 8px 14px;
         font-size: 14px;
+        font-weight: 500;
+        border: 1px solid transparent;
     }
+
+    .stTabs [aria-selected="true"] {
+        background: rgba(255, 255, 255, 0.16) !important;
+        color: #ffffff !important;
+        border: 1px solid rgba(255, 255, 255, 0.26) !important;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    }
+
+    div[data-testid="stTextInput"] input,
+    div[data-testid="stSelectbox"] > div > div,
+    div[data-testid="stChatInput"] textarea {
+        background: rgba(255, 255, 255, 0.08) !important;
+        backdrop-filter: blur(14px) !important;
+        -webkit-backdrop-filter: blur(14px) !important;
+        color: #ffffff !important;
+        border: 1px solid rgba(255, 255, 255, 0.18) !important;
+        border-radius: 14px !important;
+    }
+
+    div[data-testid="stChatMessage"] {
+        background: rgba(255, 255, 255, 0.06);
+        backdrop-filter: blur(18px) saturate(170%);
+        -webkit-backdrop-filter: blur(18px) saturate(170%);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 16px;
+        padding: 10px 14px;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
     .metric-card {
-        background-color: rgba(11, 23, 30, 0.75);
-        border: 1px solid #1f3a4b;
-        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.07);
+        backdrop-filter: blur(18px) saturate(175%);
+        -webkit-backdrop-filter: blur(18px) saturate(175%);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 16px;
         padding: 14px 18px;
         margin-bottom: 12px;
-    }
-    .status-pill-good {
-        display: inline-block;
-        background-color: rgba(46, 204, 113, 0.2);
-        border: 1px solid #2ecc71;
-        color: #2ecc71;
-        padding: 4px 10px;
-        border-radius: 999px;
-        font-size: 12px;
-        font-weight: 600;
-    }
-    .status-pill-warn {
-        display: inline-block;
-        background-color: rgba(231, 76, 60, 0.2);
-        border: 1px solid #e74c3c;
-        color: #ff7675;
-        padding: 4px 10px;
-        border-radius: 999px;
-        font-size: 12px;
-        font-weight: 600;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.16);
     }
     </style>
 """, unsafe_allow_html=True)
@@ -555,9 +618,6 @@ def get_genai_client(api_key: str):
 
 
 def is_likely_water_sample(img_pil) -> tuple[bool, float]:
-    """
-    Allows water samples through without false rejections across varying lighting.
-    """
     if img_pil is None:
         return False, 0.0
     return True, 0.96
@@ -574,9 +634,6 @@ def compute_shannon_entropy(gray_img: np.ndarray) -> float:
 
 
 def analyze_molecular_composition(img_pil):
-    """
-    Pixel-by-pixel RGB & HSV optical analysis with illumination normalization.
-    """
     resized_pil = img_pil.resize((256, 256))
     img_np = np.asarray(resized_pil, dtype=np.float32)
 
@@ -887,11 +944,11 @@ with main_col:
                     title={"text": t["purity_score"]},
                     gauge={
                         "axis": {"range": [0, 100]},
-                        "bar": {"color": "#00aaff"},
+                        "bar": {"color": "#38bdf8"},
                         "steps": [
-                            {"range": [0, 50], "color": "#e74c3c"},
-                            {"range": [50, 75], "color": "#f1c40f"},
-                            {"range": [75, 100], "color": "#2ecc71"}
+                            {"range": [0, 50], "color": "rgba(239, 68, 68, 0.72)"},
+                            {"range": [50, 75], "color": "rgba(245, 158, 11, 0.72)"},
+                            {"range": [75, 100], "color": "rgba(34, 197, 94, 0.72)"}
                         ]
                     }
                 ))
@@ -913,7 +970,7 @@ with main_col:
                     names=labels,
                     values=values,
                     title=t["chart_title"],
-                    color_discrete_sequence=["#e74c3c", "#e67e22", "#f1c40f", "#3498db"]
+                    color_discrete_sequence=["#f87171", "#fb923c", "#facc15", "#38bdf8"]
                 )
                 fig_pie.update_layout(
                     height=260,
@@ -1066,7 +1123,7 @@ with main_col:
                 y=purities,
                 mode="lines+markers",
                 name="Təmizlik (%)",
-                line=dict(color="#00d2ff", width=3)
+                line=dict(color="#38bdf8", width=3)
             ))
             fig_trend.update_layout(
                 title="Skanlar üzrə Təmizlik Dərəcəsi Trendi (%)",
@@ -1083,7 +1140,7 @@ with main_col:
                 y=phs,
                 mode="lines+markers",
                 name="pH",
-                line=dict(color="#2ecc71", width=3)
+                line=dict(color="#4ade80", width=3)
             ))
             fig_ph_trend.update_layout(
                 title="Skanlar üzrə pH Dəyişmə Profili",
@@ -1175,7 +1232,7 @@ with main_col:
 
 
 # ==========================================
-# 5. GEMINI CHAT ENGINE (JARVIS MODE)
+# 5. GEMINI CHAT ENGINE (JARVIS MODE + VOICE)
 # ==========================================
 with ai_col:
     st.subheader(t["chat_title"])
@@ -1185,10 +1242,6 @@ with ai_col:
 
     if "jarvis_active" not in st.session_state:
         st.session_state.jarvis_active = False
-    if "pending_jarvis_query" not in st.session_state:
-        st.session_state.pending_jarvis_query = ""
-    if "jarvis_auto_speak_payload" not in st.session_state:
-        st.session_state.jarvis_auto_speak_payload = ""
 
     jarvis_label = (
         "🟢 JARVIS Rejimi: AKTİV (Söndür)"
@@ -1200,62 +1253,84 @@ with ai_col:
     with j_col1:
         if st.button(jarvis_label, key="toggle_jarvis_btn"):
             st.session_state.jarvis_active = not st.session_state.jarvis_active
-            if not st.session_state.jarvis_active:
-                st.session_state.jarvis_auto_speak_payload = ""
-                components.html(
-                    """
-                    <script>
-                    (function() {
-                        const synth = window.parent ? window.parent.speechSynthesis : window.speechSynthesis;
-                        if (synth) synth.cancel();
-                    })();
-                    </script>
-                    """,
-                    height=0,
-                )
             st.rerun()
 
     with j_col2:
         if st.button(t["clear_chat_btn"], key="clear_chat_btn"):
             st.session_state.messages = [{"role": "assistant", "content": t["chat_welcome"]}]
-            st.session_state.pending_jarvis_query = ""
-            st.session_state.jarvis_auto_speak_payload = ""
             st.rerun()
 
     if st.session_state.jarvis_active:
-        st.info("JARVIS aktivdir: **🎙️ Danış** ilə səslə sual verin, cavab avtomatik səslənəcək.")
-        rec_lang = {"AZ": "az-AZ", "EN": "en-US", "RU": "ru-RU"}.get(lang_choice, "en-US")
+        st.info("JARVIS aktivdir: **🎙️ Danış** ilə səslə sual verin, cavab səsləndiriləcək.")
+        rec_lang = {"AZ": "tr-TR", "EN": "en-US", "RU": "ru-RU"}.get(lang_choice, "en-US")
         components.html(
             f"""
-            <div style="display:flex;gap:8px;align-items:center;margin:4px 0 6px 0;">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 6px 0;">
                 <button id="jarvisMicBtn" type="button" style="
-                    background:#00aaff;color:#fff;border:none;border-radius:8px;
-                    padding:8px 14px;font-weight:700;cursor:pointer;font-size:13px;">
-                    🎙️ Danış (JARVIS)
+                    background:rgba(56,189,248,0.32);backdrop-filter:blur(12px);
+                    color:#fff;border:1px solid rgba(255,255,255,0.28);border-radius:10px;
+                    padding:7px 12px;font-weight:600;cursor:pointer;font-size:12px;">
+                    🎙️ Danış
                 </button>
-                <span id="jarvisMicStatus" style="color:#b8d8e8;font-size:12px;">Hazırdır</span>
+                <button id="jarvisTestVoiceBtn" type="button" style="
+                    background:rgba(34,197,94,0.28);backdrop-filter:blur(12px);
+                    color:#fff;border:1px solid rgba(255,255,255,0.25);border-radius:10px;
+                    padding:7px 12px;font-weight:600;cursor:pointer;font-size:12px;">
+                    🔊 Səsi Yoxla
+                </button>
+                <span id="jarvisMicStatus" style="color:#cbd5e1;font-size:12px;">Hazırdır</span>
             </div>
             <script>
             (function() {{
                 const btn = document.getElementById("jarvisMicBtn");
+                const testBtn = document.getElementById("jarvisTestVoiceBtn");
                 const statusEl = document.getElementById("jarvisMicStatus");
-                const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition
-                    || (window.parent && (window.parent.SpeechRecognition || window.parent.webkitSpeechRecognition));
 
+                function speakDirect(text, langCode) {{
+                    if (!('speechSynthesis' in window)) {{
+                        statusEl.textContent = "Brauzer speechSynthesis dəstəkləmir.";
+                        return;
+                    }}
+                    window.speechSynthesis.cancel();
+                    const utter = new SpeechSynthesisUtterance(text);
+                    const voices = window.speechSynthesis.getVoices() || [];
+                    const prefix = (langCode || "en-US").split("-")[0].toLowerCase();
+                    const matched = voices.find(v => (v.lang || "").toLowerCase().startsWith(prefix));
+                    if (matched) {{
+                        utter.voice = matched;
+                        utter.lang = matched.lang;
+                    }} else {{
+                        utter.lang = langCode;
+                    }}
+                    utter.rate = 1.0;
+                    utter.volume = 1.0;
+                    utter.onstart = function() {{ statusEl.textContent = "Səs oxunur..."; }};
+                    utter.onend = function() {{ statusEl.textContent = "Hazırdır"; }};
+                    utter.onerror = function(ev) {{ statusEl.textContent = "Səs xətası: " + (ev.error || "səs çıxışı bağlıdır"); }};
+                    window.speechSynthesis.speak(utter);
+                }}
+
+                if ('speechSynthesis' in window && window.speechSynthesis.onvoiceschanged !== undefined) {{
+                    window.speechSynthesis.onvoiceschanged = function() {{}};
+                }}
+
+                testBtn.onclick = function() {{
+                    speakDirect("JARVIS səs sistemi hazırdır.", "{rec_lang}");
+                }};
+
+                const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
                 if (!SpeechRec) {{
-                    statusEl.textContent = "Brauzer mikrofon tanımır (klaviatura diktəsi işlədir).";
+                    statusEl.textContent = "Mikrofon API bu brauzerdə yoxdur (klaviatura diktəsindən istifadə edin).";
                     btn.disabled = true;
                     return;
                 }}
 
                 let activeRec = null;
-
                 btn.onclick = function() {{
                     if (activeRec) {{
                         try {{ activeRec.abort(); }} catch (e) {{}}
                         activeRec = null;
                     }}
-
                     const rec = new SpeechRec();
                     activeRec = rec;
                     rec.lang = "{rec_lang}";
@@ -1308,7 +1383,7 @@ with ai_col:
             }})();
             </script>
             """,
-            height=46,
+            height=54,
         )
 
     def get_offline_fallback(user_text: str, lang: str) -> str:
@@ -1424,23 +1499,29 @@ with ai_col:
                     .replace("#", "")
                     .replace("`", "")
                     .replace("\n", " ")
-                    .strip()[:1500]
+                    .strip()[:1200]
                 )
-                speech_lang = {"AZ": "tr-TR", "EN": "en-US", "RU": "ru-RU"}.get(lang_choice, "tr-TR")
+                speech_lang = {"AZ": "tr-TR", "EN": "en-US", "RU": "ru-RU"}.get(lang_choice, "en-US")
                 safe_json_text = json.dumps(clean_speech)
                 components.html(
                     f"""
                     <script>
                     (function() {{
-                        const synth = window.parent ? window.parent.speechSynthesis : window.speechSynthesis;
-                        const Utter = window.parent ? window.parent.SpeechSynthesisUtterance : window.SpeechSynthesisUtterance;
-                        if (synth && Utter) {{
-                            synth.cancel();
-                            const utter = new Utter({safe_json_text});
+                        if (!('speechSynthesis' in window)) return;
+                        window.speechSynthesis.cancel();
+                        const utter = new SpeechSynthesisUtterance({safe_json_text});
+                        const voices = window.speechSynthesis.getVoices() || [];
+                        const prefix = "{speech_lang}".split("-")[0].toLowerCase();
+                        const matched = voices.find(v => (v.lang || "").toLowerCase().startsWith(prefix));
+                        if (matched) {{
+                            utter.voice = matched;
+                            utter.lang = matched.lang;
+                        }} else {{
                             utter.lang = "{speech_lang}";
-                            utter.rate = 1.05;
-                            synth.speak(utter);
                         }}
+                        utter.rate = 1.0;
+                        utter.volume = 1.0;
+                        window.speechSynthesis.speak(utter);
                     }})();
                     </script>
                     """,
