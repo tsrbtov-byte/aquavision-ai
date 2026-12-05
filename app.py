@@ -2169,4 +2169,104 @@ with ai_col:
 
     if user_input or audio_payload is not None:
         display_msg = user_input if user_input else audio_payload["label"]
-        st.session_state.
+        st.session_state.messages.append({"role": "user", "content": display_msg})
+        with st.chat_message("user"):
+            st.write(display_msg)
+
+        jarvis_style_addendum = (
+            " JARVIS mode is ACTIVE: respond concisely, decisively, and naturally as a smart assistant."
+            if st.session_state.jarvis_active
+            else " Provide clear, well-structured, and thorough answers."
+        )
+
+        with st.chat_message("assistant"):
+            if GEMINI_API_KEY:
+                client = get_genai_client(GEMINI_API_KEY)
+                recent_messages = st.session_state.messages[-8:]
+                contents_payload = []
+
+                history_context_str = format_history_context(st.session_state.scan_history, limit=35)
+                if history_context_str:
+                    contents_payload.append(
+                        types.Content(
+                            role="user",
+                            parts=[types.Part.from_text(text=f"Use this stored location and scan history automatically when answering questions:\n{history_context_str}")]
+                        )
+                    )
+
+                for msg in recent_messages[:-1]:
+                    contents_payload.append(
+                        types.Content(
+                            role="model" if msg["role"] == "assistant" else "user",
+                            parts=[types.Part.from_text(text=msg["content"])]
+                        )
+                    )
+
+                if audio_payload is not None:
+                    contents_payload.append(
+                        types.Content(
+                            role="user",
+                            parts=[
+                                types.Part.from_bytes(data=audio_payload["bytes"], mime_type=audio_payload["mime"]),
+                                types.Part.from_text(text="Listen to this voice recording and answer the user's question directly.")
+                            ]
+                        )
+                    )
+                else:
+                    contents_payload.append(
+                        types.Content(
+                            role="user",
+                            parts=[types.Part.from_text(text=user_input)]
+                        )
+                    )
+
+                ans_text = ""
+                max_retries = 2
+
+                for attempt in range(max_retries + 1):
+                    try:
+                        def stream_generator():
+                            for chunk in client.models.generate_content_stream(
+                                model=GEMINI_MODEL_NAME,
+                                contents=contents_payload,
+                                config=types.GenerateContentConfig(
+                                    system_instruction=t["sys_instruct"] + jarvis_style_addendum,
+                                    temperature=0.5,
+                                    max_output_tokens=1500,
+                                )
+                            ):
+                                if getattr(chunk, "text", None):
+                                    yield chunk.text
+
+                        ans_text = st.write_stream(stream_generator())
+                        if not ans_text or not str(ans_text).strip():
+                            ans_text = "Model boş cavab qaytardı."
+                            st.write(ans_text)
+                        break
+                    except Exception as exc:
+                        err_str = str(exc)
+                        is_overloaded = "503" in err_str or "UNAVAILABLE" in err_str
+                        if is_overloaded and attempt < max_retries:
+                            time.sleep(1.0 * (attempt + 1))
+                            continue
+                        if is_overloaded:
+                            ans_text = (
+                                "Serverdə müvəqqəti sıxlıq var (503). Bir az sonra yenidən cəhd edin.\n\n"
+                                + get_offline_fallback(display_msg, lang_choice)
+                            )
+                        else:
+                            ans_text = f"Gemini API xətası: {exc}"
+                        st.write(ans_text)
+                        break
+            else:
+                ans_text = get_offline_fallback(display_msg, lang_choice)
+                st.write(ans_text)
+
+            st.session_state.messages.append({"role": "assistant", "content": str(ans_text)})
+            if st.session_state.tts_enabled:
+                render_tts_player(str(ans_text))
+
+    st.markdown("---")
+    st.markdown("### 📚 Əsas Su Terminləri")
+    with st.expander("1. pH Dərəcəsi", expanded=False):
+        st.caption("Suyun
