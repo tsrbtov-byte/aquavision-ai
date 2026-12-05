@@ -60,21 +60,21 @@ st.markdown("""
 
     .stApp {
         background:
-            radial-gradient(circle at 8% 12%, rgba(56, 189, 248, 0.55), transparent 36%),
-            radial-gradient(circle at 92% 16%, rgba(168, 85, 247, 0.48), transparent 40%),
-            radial-gradient(circle at 82% 86%, rgba(14, 165, 233, 0.45), transparent 42%),
-            radial-gradient(circle at 18% 88%, rgba(45, 212, 191, 0.42), transparent 40%),
-            radial-gradient(circle at 50% 45%, rgba(99, 102, 241, 0.20), transparent 55%),
+            radial-gradient(circle at 8% 12%, rgba(56, 189, 248, 0.58), transparent 36%),
+            radial-gradient(circle at 92% 16%, rgba(168, 85, 247, 0.50), transparent 40%),
+            radial-gradient(circle at 82% 86%, rgba(14, 165, 233, 0.46), transparent 42%),
+            radial-gradient(circle at 18% 88%, rgba(45, 212, 191, 0.44), transparent 40%),
+            radial-gradient(circle at 50% 45%, rgba(99, 102, 241, 0.22), transparent 55%),
             linear-gradient(135deg, #040b14 0%, #091a2d 48%, #05101c 100%);
         color: #f8fafc;
     }
 
     div[data-testid="stSidebar"] {
-        background: rgba(15, 32, 52, 0.36) !important;
-        backdrop-filter: blur(40px) saturate(230%) brightness(1.06);
-        -webkit-backdrop-filter: blur(40px) saturate(230%) brightness(1.06);
-        border-right: 1px solid rgba(255, 255, 255, 0.28);
-        box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.14);
+        background: rgba(15, 32, 52, 0.34) !important;
+        backdrop-filter: blur(42px) saturate(235%) brightness(1.06);
+        -webkit-backdrop-filter: blur(42px) saturate(235%) brightness(1.06);
+        border-right: 1px solid rgba(255, 255, 255, 0.30);
+        box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.16);
     }
 
     div[data-testid="stVerticalBlock"] > div[data-testid="stVerticalBlockBorderWrapper"],
@@ -83,52 +83,52 @@ st.markdown("""
     div[data-testid="stTable"] {
         background: linear-gradient(
             145deg,
-            rgba(255, 255, 255, 0.13),
+            rgba(255, 255, 255, 0.14),
             rgba(255, 255, 255, 0.05)
         );
-        backdrop-filter: blur(36px) saturate(225%) brightness(1.05);
-        -webkit-backdrop-filter: blur(36px) saturate(225%) brightness(1.05);
-        border: 1px solid rgba(255, 255, 255, 0.30);
+        backdrop-filter: blur(38px) saturate(230%) brightness(1.05);
+        -webkit-backdrop-filter: blur(38px) saturate(230%) brightness(1.05);
+        border: 1px solid rgba(255, 255, 255, 0.32);
         border-radius: 24px;
         box-shadow:
-            0 20px 48px rgba(0, 0, 0, 0.42),
-            inset 0 1.5px 0 rgba(255, 255, 255, 0.46),
+            0 20px 48px rgba(0, 0, 0, 0.44),
+            inset 0 1.5px 0 rgba(255, 255, 255, 0.48),
             inset 0 -1px 0 rgba(255, 255, 255, 0.12);
     }
 
     div[data-testid="stMetric"] {
         background: linear-gradient(
             145deg,
-            rgba(255, 255, 255, 0.14),
-            rgba(255, 255, 255, 0.055)
+            rgba(255, 255, 255, 0.15),
+            rgba(255, 255, 255, 0.06)
         );
-        backdrop-filter: blur(34px) saturate(220%) brightness(1.05);
-        -webkit-backdrop-filter: blur(34px) saturate(220%) brightness(1.05);
-        border: 1px solid rgba(255, 255, 255, 0.28);
+        backdrop-filter: blur(36px) saturate(225%) brightness(1.05);
+        -webkit-backdrop-filter: blur(36px) saturate(225%) brightness(1.05);
+        border: 1px solid rgba(255, 255, 255, 0.30);
         border-radius: 22px;
         padding: 14px 16px;
         box-shadow:
-            0 14px 34px rgba(0, 0, 0, 0.32),
-            inset 0 1.5px 0 rgba(255, 255, 255, 0.44);
+            0 14px 34px rgba(0, 0, 0, 0.34),
+            inset 0 1.5px 0 rgba(255, 255, 255, 0.46);
     }
 
     .stButton>button {
         background: linear-gradient(
             135deg,
-            rgba(56, 189, 248, 0.50),
-            rgba(129, 140, 248, 0.34)
+            rgba(56, 189, 248, 0.52),
+            rgba(129, 140, 248, 0.36)
         );
-        backdrop-filter: blur(28px) saturate(220%) brightness(1.08);
-        -webkit-backdrop-filter: blur(28px) saturate(220%) brightness(1.08);
+        backdrop-filter: blur(30px) saturate(225%) brightness(1.08);
+        -webkit-backdrop-filter: blur(30px) saturate(225%) brightness(1.08);
         color: #ffffff;
         border-radius: 18px;
-        border: 1px solid rgba(255, 255, 255, 0.38);
+        border: 1px solid rgba(255, 255, 255, 0.40);
         padding: 0.72rem 1rem;
         font-weight: 600;
         width: 100%;
         box-shadow:
-            0 12px 28px rgba(14, 165, 233, 0.28),
-            inset 0 1.5px 0 rgba(255, 255, 255, 0.55),
+            0 12px 28px rgba(14, 165, 233, 0.30),
+            inset 0 1.5px 0 rgba(255, 255, 255, 0.58),
             inset 0 -1px 0 rgba(255, 255, 255, 0.14);
         transition: all 0.22s ease;
     }
@@ -136,28 +136,28 @@ st.markdown("""
     .stButton>button:hover {
         background: linear-gradient(
             135deg,
-            rgba(56, 189, 248, 0.72),
-            rgba(168, 85, 247, 0.50)
+            rgba(56, 189, 248, 0.74),
+            rgba(168, 85, 247, 0.52)
         );
-        border-color: rgba(255, 255, 255, 0.62);
+        border-color: rgba(255, 255, 255, 0.64);
         transform: translateY(-2px);
         box-shadow:
-            0 16px 36px rgba(56, 189, 248, 0.42),
-            inset 0 1.5px 0 rgba(255, 255, 255, 0.68);
+            0 16px 36px rgba(56, 189, 248, 0.44),
+            inset 0 1.5px 0 rgba(255, 255, 255, 0.70);
     }
 
     .stTabs [data-baseweb="tab-list"] {
         gap: 8px;
         overflow-x: auto;
-        background: rgba(255, 255, 255, 0.085);
-        backdrop-filter: blur(32px) saturate(215%);
-        -webkit-backdrop-filter: blur(32px) saturate(215%);
+        background: rgba(255, 255, 255, 0.09);
+        backdrop-filter: blur(34px) saturate(220%);
+        -webkit-backdrop-filter: blur(34px) saturate(220%);
         padding: 7px;
         border-radius: 22px;
-        border: 1px solid rgba(255, 255, 255, 0.26);
+        border: 1px solid rgba(255, 255, 255, 0.28);
         box-shadow:
-            0 12px 32px rgba(0, 0, 0, 0.30),
-            inset 0 1.5px 0 rgba(255, 255, 255, 0.36);
+            0 12px 32px rgba(0, 0, 0, 0.32),
+            inset 0 1.5px 0 rgba(255, 255, 255, 0.38);
     }
 
     .stTabs [data-baseweb="tab"] {
@@ -173,61 +173,61 @@ st.markdown("""
     .stTabs [aria-selected="true"] {
         background: linear-gradient(
             135deg,
-            rgba(255, 255, 255, 0.28),
-            rgba(255, 255, 255, 0.14)
+            rgba(255, 255, 255, 0.30),
+            rgba(255, 255, 255, 0.15)
         ) !important;
         color: #ffffff !important;
-        border: 1px solid rgba(255, 255, 255, 0.46) !important;
+        border: 1px solid rgba(255, 255, 255, 0.48) !important;
         box-shadow:
-            0 8px 20px rgba(0, 0, 0, 0.24),
-            inset 0 1.5px 0 rgba(255, 255, 255, 0.56);
+            0 8px 20px rgba(0, 0, 0, 0.26),
+            inset 0 1.5px 0 rgba(255, 255, 255, 0.58);
     }
 
     div[data-testid="stTextInput"] input,
     div[data-testid="stSelectbox"] > div > div,
     div[data-testid="stChatInput"] textarea {
-        background: rgba(255, 255, 255, 0.11) !important;
-        backdrop-filter: blur(28px) saturate(210%) !important;
-        -webkit-backdrop-filter: blur(28px) saturate(210%) !important;
+        background: rgba(255, 255, 255, 0.12) !important;
+        backdrop-filter: blur(30px) saturate(215%) !important;
+        -webkit-backdrop-filter: blur(30px) saturate(215%) !important;
         color: #ffffff !important;
-        border: 1px solid rgba(255, 255, 255, 0.30) !important;
+        border: 1px solid rgba(255, 255, 255, 0.32) !important;
         border-radius: 18px !important;
         box-shadow:
-            0 8px 22px rgba(0, 0, 0, 0.22),
-            inset 0 1.5px 0 rgba(255, 255, 255, 0.35) !important;
+            0 8px 22px rgba(0, 0, 0, 0.24),
+            inset 0 1.5px 0 rgba(255, 255, 255, 0.38) !important;
     }
 
     div[data-testid="stChatMessage"] {
         background: linear-gradient(
             145deg,
-            rgba(255, 255, 255, 0.12),
+            rgba(255, 255, 255, 0.13),
             rgba(255, 255, 255, 0.05)
         );
-        backdrop-filter: blur(34px) saturate(220%) brightness(1.05);
-        -webkit-backdrop-filter: blur(34px) saturate(220%) brightness(1.05);
-        border: 1px solid rgba(255, 255, 255, 0.26);
+        backdrop-filter: blur(36px) saturate(225%) brightness(1.05);
+        -webkit-backdrop-filter: blur(36px) saturate(225%) brightness(1.05);
+        border: 1px solid rgba(255, 255, 255, 0.28);
         border-radius: 22px;
         padding: 12px 16px;
         box-shadow:
-            0 12px 32px rgba(0, 0, 0, 0.28),
-            inset 0 1.5px 0 rgba(255, 255, 255, 0.40);
+            0 12px 32px rgba(0, 0, 0, 0.30),
+            inset 0 1.5px 0 rgba(255, 255, 255, 0.42);
     }
 
     .metric-card {
         background: linear-gradient(
             145deg,
-            rgba(255, 255, 255, 0.12),
+            rgba(255, 255, 255, 0.13),
             rgba(255, 255, 255, 0.05)
         );
-        backdrop-filter: blur(34px) saturate(220%);
-        -webkit-backdrop-filter: blur(34px) saturate(220%);
-        border: 1px solid rgba(255, 255, 255, 0.28);
+        backdrop-filter: blur(36px) saturate(225%);
+        -webkit-backdrop-filter: blur(36px) saturate(225%);
+        border: 1px solid rgba(255, 255, 255, 0.30);
         border-radius: 22px;
         padding: 14px 18px;
         margin-bottom: 12px;
         box-shadow:
-            0 14px 36px rgba(0, 0, 0, 0.32),
-            inset 0 1.5px 0 rgba(255, 255, 255, 0.42);
+            0 14px 36px rgba(0, 0, 0, 0.34),
+            inset 0 1.5px 0 rgba(255, 255, 255, 0.44);
     }
     </style>
 """, unsafe_allow_html=True)
@@ -1333,25 +1333,56 @@ with ai_col:
               let mediaRecorder = null;
               let chunks = [];
 
+              function pickMimeType() {
+                if (typeof MediaRecorder === "undefined" || !MediaRecorder.isTypeSupported) return "";
+                const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"];
+                for (const mime of candidates) {
+                  if (MediaRecorder.isTypeSupported(mime)) return mime;
+                }
+                return "";
+              }
+
               startBtn.onclick = async function() {
                 try {
+                  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    stateEl.textContent = "Bu brauzer getUserMedia dəstəkləmir.";
+                    return;
+                  }
+                  if (typeof MediaRecorder === "undefined") {
+                    stateEl.textContent = "Bu brauzer MediaRecorder dəstəkləmir.";
+                    return;
+                  }
+
                   const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                  const mimeType = pickMimeType();
                   chunks = [];
-                  mediaRecorder = new MediaRecorder(stream);
-                  mediaRecorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+                  mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+
+                  mediaRecorder.ondataavailable = e => {
+                    if (e.data && e.data.size > 0) chunks.push(e.data);
+                  };
+
                   mediaRecorder.onstop = () => {
-                    const blob = new Blob(chunks, { type: "audio/webm" });
+                    const finalType = mimeType || (chunks[0] && chunks[0].type) || "audio/webm";
+                    const blob = new Blob(chunks, { type: finalType });
+                    stream.getTracks().forEach(t => t.stop());
+                    if (blob.size === 0) {
+                      stateEl.textContent = "Boş səs faylı yarandı (mikrofon siqnalı gəlmədi).";
+                      return;
+                    }
                     audioEl.src = URL.createObjectURL(blob);
                     audioEl.style.display = "block";
-                    stream.getTracks().forEach(t => t.stop());
-                    stateEl.textContent = "Səs yazıldı (dinləyə bilərsiniz)";
+                    stateEl.textContent = "Səs yazıldı (" + Math.round(blob.size / 1024) + " KB)";
                   };
-                  mediaRecorder.start();
+
+                  mediaRecorder.start(250);
                   startBtn.disabled = true;
                   stopBtn.disabled = false;
                   stateEl.textContent = "Səs yazılır...";
                 } catch (err) {
-                  stateEl.textContent = "Mikrofon açıla bilmədi: " + err.message;
+                  startBtn.disabled = false;
+                  stopBtn.disabled = true;
+                  stateEl.textContent = "Xəta (" + (err.name || "Error") + "): " + (err.message || "mikrofon açılmadı");
                 }
               };
 
