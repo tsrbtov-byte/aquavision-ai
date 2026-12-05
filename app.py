@@ -18,6 +18,12 @@ from torchvision.models import efficientnet_b2
 from google import genai
 from google.genai import types
 
+try:
+    from gtts import gTTS
+    GTTS_AVAILABLE = True
+except Exception:
+    GTTS_AVAILABLE = False
+
 # ==========================================
 # 1. ENVIRONMENT, KEY LOADING & PAGE SETUP
 # ==========================================
@@ -120,6 +126,7 @@ TRANSLATIONS = {
         "chat_welcome": "Salam! Mən AquaVision AI daxilində işləyən Gemini assistentiyəm. Su analizi, tarixçə, mühəndislik, fizika və istənilən sərbəst mövzuda ətraflı kömək edə bilərəm.",
         "chat_placeholder": "Mənə istənilən mövzuda sərbəst sual verin...",
         "clear_chat_btn": "🧹 Söhbəti Təmizlə",
+        "voice_toggle_label": "🔊 Cavabı səsləndir",
         "sidebar_nav": "📌 Panel və Alətlər",
         "quick_norms": "📊 Standart İçməli Su Normaları",
         "norm_ph": "İdeal pH Səviyyəsi: 6.5 - 8.5",
@@ -197,6 +204,7 @@ TRANSLATIONS = {
         "chat_welcome": "Hello! I am the Gemini assistant inside AquaVision AI. I can help with water analysis, scan history, engineering, physics, and general topics.",
         "chat_placeholder": "Ask me anything freely...",
         "clear_chat_btn": "🧹 Clear Chat",
+        "voice_toggle_label": "🔊 Speak response",
         "sidebar_nav": "📌 Panel & Tools",
         "quick_norms": "📊 Drinking Water Standards",
         "norm_ph": "Ideal pH Range: 6.5 - 8.5",
@@ -274,6 +282,7 @@ TRANSLATIONS = {
         "chat_welcome": "Здравствуйте! Я ассистент Gemini внутри AquaVision AI. Помогу с анализом воды, историей сканирований, физикой, инженерией и любыми свободными вопросами.",
         "chat_placeholder": "Задайте любой вопрос...",
         "clear_chat_btn": "🧹 Очистить Чат",
+        "voice_toggle_label": "🔊 Озвучить ответ",
         "sidebar_nav": "📌 Панель и Инструменты",
         "quick_norms": "📊 Стандарты Питьевой Воды",
         "norm_ph": "Идеальный pH: 6.5 - 8.5",
@@ -465,6 +474,22 @@ st.sidebar.metric(label=t["scan_label"], value=f"{st.session_state.scan_count}")
 @st.cache_resource
 def get_genai_client(api_key: str):
     return genai.Client(api_key=api_key)
+
+
+def text_to_speech_mp3(text: str, lang_code: str) -> bytes | None:
+    if not GTTS_AVAILABLE or not text or not str(text).strip():
+        return None
+    lang_map = {"AZ": "tr", "EN": "en", "RU": "ru"}
+    target_lang = lang_map.get(lang_code, "en")
+    clean_text = str(text).replace("*", "").replace("#", "").strip()[:1200]
+    try:
+        tts = gTTS(text=clean_text, lang=target_lang, slow=False)
+        mp3_fp = io.BytesIO()
+        tts.write_to_fp(mp3_fp)
+        mp3_fp.seek(0)
+        return mp3_fp.read()
+    except Exception:
+        return None
 
 
 def is_likely_water_sample(img_pil) -> tuple[bool, float]:
@@ -915,7 +940,7 @@ with main_col:
 
 
 # ==========================================
-# 5. GEMINI CHAT ENGINE (STREAMING + HISTORY)
+# 5. GEMINI CHAT ENGINE (STREAMING + VOICE + HISTORY)
 # ==========================================
 with ai_col:
     st.subheader(t["chat_title"])
@@ -923,9 +948,13 @@ with ai_col:
     if st.session_state.scan_history:
         st.caption(t["context_badge"])
 
-    if st.button(t["clear_chat_btn"], key="clear_chat_btn"):
-        st.session_state.messages = [{"role": "assistant", "content": t["chat_welcome"]}]
-        st.rerun()
+    ctrl_c1, ctrl_c2 = st.columns(2)
+    with ctrl_c1:
+        if st.button(t["clear_chat_btn"], key="clear_chat_btn"):
+            st.session_state.messages = [{"role": "assistant", "content": t["chat_welcome"]}]
+            st.rerun()
+    with ctrl_c2:
+        voice_enabled = st.toggle(t["voice_toggle_label"], value=True, key="voice_reply_toggle")
 
     def get_offline_fallback(user_text: str, lang: str) -> str:
         text_lower = user_text.lower()
@@ -1024,6 +1053,11 @@ with ai_col:
             else:
                 ans_text = get_offline_fallback(user_input, lang_choice)
                 st.write(ans_text)
+
+            if voice_enabled and ans_text and str(ans_text).strip():
+                mp3_audio = text_to_speech_mp3(str(ans_text), lang_choice)
+                if mp3_audio:
+                    st.audio(mp3_audio, format="audio/mp3", autoplay=False)
 
             st.session_state.messages.append({"role": "assistant", "content": str(ans_text)})
 
