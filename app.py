@@ -5,7 +5,6 @@ import json
 import time
 import math
 import sqlite3
-import urllib.parse
 from datetime import datetime
 import cv2
 import numpy as np
@@ -1111,7 +1110,6 @@ def build_qr_passport_image(record: dict, area_stats: dict) -> Image.Image:
     img = Image.new("RGB", (size, size), (255, 255, 255))
     draw = ImageDraw.Draw(img)
 
-    # Finder-like corner markers
     for ox, oy in [(0, 0), (grid_n - 7, 0), (0, grid_n - 7)]:
         for r in range(7):
             for c in range(7):
@@ -1566,7 +1564,6 @@ with main_col:
     with tabs[1]:
         st.subheader("🗺️ Ərazi Xəritəsi, Müqayisəli Statistika və Before / After Analiz")
 
-        # 1. Interactive GPS Map across all geo-tagged scans
         geo_records = [
             r for r in st.session_state.scan_history
             if r.get("latitude") is not None and r.get("longitude") is not None
@@ -1584,7 +1581,7 @@ with main_col:
                     for r in geo_records
                 ],
             }
-            fig_map = go.Figure(go.Scattermapbox(
+            fig_map = go.Figure(go.Scattermap(
                 lat=map_df["lat"],
                 lon=map_df["lon"],
                 mode="markers+text",
@@ -1594,7 +1591,7 @@ with main_col:
                 hovertemplate="<b>%{text}</b><br>Lat: %{lat:.4f}, Lon: %{lon:.4f}<extra></extra>"
             ))
             fig_map.update_layout(
-                mapbox=dict(
+                map=dict(
                     style="open-street-map",
                     center=dict(lat=map_df["lat"][0], lon=map_df["lon"][0]),
                     zoom=9
@@ -1609,7 +1606,6 @@ with main_col:
             st.info("Xəritədə nöqtələri görmək üçün skan zamanı '📍 GPS koordinatlarını əlavə et' xanəsini seçin.")
 
         st.markdown("---")
-        # 2. Area comparison table & chart
         if st.session_state.scan_history:
             area_groups = []
             seen_refs = []
@@ -1656,7 +1652,6 @@ with main_col:
             st.plotly_chart(fig_area_bar, use_container_width=True)
 
         st.markdown("---")
-        # 3. Before / After sample comparison
         st.markdown("### 🔄 İki Nümunənin Yan-Yana Müqayisəsi (Filtrasiyadan Əvvəl / Sonra)")
         ba_c1, ba_c2 = st.columns(2)
         with ba_c1:
