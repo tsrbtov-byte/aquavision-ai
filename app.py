@@ -231,9 +231,9 @@ TRANSLATIONS = {
         "use_camera": "📷 Kameradan Çək",
         "upload_label": "Su nümunəsi şəklini yükləyin",
         "camera_label": "Su nümunəsinin şəklini çəkin",
-        "sample_note_label": "Məkan / Ərazi adı (məs. Şəki - Kiş çayı, Bakı - Yasamal)",
+        "sample_note_label": "Məkan / Ərazi adı (istəyə bağlı — boş qalsa GPS adı yazılır)",
         "saved_loc_label": "Və ya yaddaşdakı əvvəlki məkanlardan seçin:",
-        "new_loc_option": "➕ Yeni məkan daxil et",
+        "new_loc_option": "➕ Yeni / Avtomatik GPS məkanı",
         "source_type_label": "Su mənbəyinin kateqoriyası:",
         "source_types": [
             "Bulaq / Çay suyu",
@@ -324,9 +324,9 @@ TRANSLATIONS = {
         "use_camera": "📷 Take a Photo",
         "upload_label": "Upload water sample image",
         "camera_label": "Take water sample photo",
-        "sample_note_label": "Location / Area name (e.g., Village Well #1, Baku)",
+        "sample_note_label": "Location / Area name (optional — auto-filled from GPS if empty)",
         "saved_loc_label": "Or choose from previously saved locations:",
-        "new_loc_option": "➕ Enter new location",
+        "new_loc_option": "➕ New / Auto-GPS location",
         "source_type_label": "Water source category:",
         "source_types": [
             "Spring / River Water",
@@ -417,9 +417,9 @@ TRANSLATIONS = {
         "use_camera": "📷 Сделать Фото",
         "upload_label": "Загрузите изображение образца воды",
         "camera_label": "Сделайте фото образца воды",
-        "sample_note_label": "Название локации / района (напр. Колодец №1, Баку)",
+        "sample_note_label": "Название локации (необязательно — заполнится по GPS)",
         "saved_loc_label": "Или выберите из сохраненных ранее локаций:",
-        "new_loc_option": "➕ Ввести новую локацию",
+        "new_loc_option": "➕ Новая / Авто-GPS локация",
         "source_type_label": "Категория источника воды:",
         "source_types": [
             "Родниковая / Речная вода",
@@ -653,7 +653,7 @@ def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 
 def normalize_location_key(name: str) -> str:
     cleaned = "".join(ch.lower() if ch.isalnum() or ch.isspace() else " " for ch in (name or ""))
-    tokens = [tok for tok in cleaned.split() if not tok.isdigit() and tok not in {"no", "№", "su", "suyu", "water"}]
+    tokens = [tok for tok in cleaned.split() if not tok.isdigit() and tok not in {"no", "№", "su", "suyu", "water", "gps"}]
     return " ".join(tokens).strip() or (name or "").strip().lower()
 
 
@@ -730,7 +730,31 @@ def get_saved_locations(records: list[dict]) -> list[str]:
     return seen
 
 
+def sync_auto_gps_from_query_params():
+    qp = st.query_params
+    if "gps_lat" in qp and "gps_lon" in qp:
+        try:
+            st.session_state.auto_gps_lat = round(float(qp["gps_lat"]), 5)
+            st.session_state.auto_gps_lon = round(float(qp["gps_lon"]), 5)
+            st.session_state.auto_gps_error = ""
+            st.session_state.use_gps_coords_checkbox = True
+        except Exception:
+            pass
+    elif "gps_err" in qp:
+        st.session_state.auto_gps_error = str(qp["gps_err"])
+        st.session_state.use_gps_coords_checkbox = True
+
+
 init_sqlite_db()
+
+if "auto_gps_lat" not in st.session_state:
+    st.session_state.auto_gps_lat = None
+if "auto_gps_lon" not in st.session_state:
+    st.session_state.auto_gps_lon = None
+if "auto_gps_error" not in st.session_state:
+    st.session_state.auto_gps_error = ""
+
+sync_auto_gps_from_query_params()
 
 st.sidebar.title("AquaVision AI")
 lang_choice = st.sidebar.selectbox("🌐 Dil / Language / Язык", ["AZ", "EN", "RU"])
@@ -1234,7 +1258,7 @@ transform = transforms.Compose([
 
 
 # ==========================================
-# 4. MAIN INTERFACE, MAP, COMPARE, LAB & QR
+# 4. MAIN INTERFACE, AUTO-GPS, MAP, COMPARE, LAB & QR
 # ==========================================
 main_col, ai_col = st.columns([0.67, 0.33], gap="medium")
 
@@ -1255,6 +1279,69 @@ with main_col:
         saved_locations = get_saved_locations(st.session_state.scan_history)
 
         loc_c1, loc_c2 = st.columns([0.55, 0.45])
+        with loc_c2:
+            source_type = st.selectbox(t["source_type_label"], t["source_types"])
+            use_gps_coords = st.checkbox(
+                "📍 GPS koordinatlarını avtomatik yüklə",
+                key="use_gps_coords_checkbox"
+            )
+
+        lat_val = st.session_state.auto_gps_lat
+        lon_val = st.session_state.auto_gps_lon
+
+        if use_gps_coords:
+            if lat_val is None or lon_val is None:
+                components.html(
+                    """
+                    <div id="autoGpsBox" style="font-size:13px;color:#38bdf8;font-family:Inter,sans-serif;">
+                      🛰️ Cihazın GPS koordinatları avtomatik oxunur...
+                    </div>
+                    <script>
+                    (function() {
+                      const box = document.getElementById("autoGpsBox");
+                      const targetWin = window.parent || window;
+                      const url = new URL(targetWin.location.href);
+                      if (url.searchParams.has("gps_lat") && url.searchParams.has("gps_lon")) {
+                        return;
+                      }
+                      if (!navigator.geolocation) {
+                        box.textContent = "⚠️ Brauzer GPS dəstəkləmir.";
+                        return;
+                      }
+                      navigator.geolocation.getCurrentPosition(
+                        function(pos) {
+                          url.searchParams.set("gps_lat", pos.coords.latitude.toFixed(5));
+                          url.searchParams.set("gps_lon", pos.coords.longitude.toFixed(5));
+                          url.searchParams.delete("gps_err");
+                          targetWin.location.replace(url.toString());
+                        },
+                        function(err) {
+                          box.textContent = "⚠️ GPS icazəsi verilmədi: " + err.message;
+                        },
+                        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+                      );
+                    })();
+                    </script>
+                    """,
+                    height=34,
+                )
+            else:
+                gps_bar1, gps_bar2 = st.columns([0.72, 0.28])
+                with gps_bar1:
+                    st.success(f"🛰️ GPS Avtomatik Yükləndi — Enlik: `{lat_val:.5f}`, Uzunluq: `{lon_val:.5f}`")
+                with gps_bar2:
+                    if st.button("🔄 Yenilə", key="refresh_auto_gps_btn"):
+                        st.session_state.auto_gps_lat = None
+                        st.session_state.auto_gps_lon = None
+                        if "gps_lat" in st.query_params:
+                            del st.query_params["gps_lat"]
+                        if "gps_lon" in st.query_params:
+                            del st.query_params["gps_lon"]
+                        st.rerun()
+        else:
+            lat_val = None
+            lon_val = None
+
         with loc_c1:
             if saved_locations:
                 selected_saved_loc = st.selectbox(
@@ -1269,51 +1356,8 @@ with main_col:
             location_input = st.text_input(
                 t["sample_note_label"],
                 value=default_loc_text,
-                placeholder="Məsələn: Şəki - Kiş çayı, Bakı - Yasamal"
+                placeholder="Boş buraxsanız GPS koordinatı avtomatik ad kimi yazılacaq"
             )
-
-        with loc_c2:
-            source_type = st.selectbox(t["source_type_label"], t["source_types"])
-            use_gps_coords = st.checkbox("📍 GPS koordinatlarını (Enlik / Uzunluq) əlavə et", value=False)
-
-        lat_val = None
-        lon_val = None
-        if use_gps_coords:
-            components.html(
-                """
-                <div style="display:flex;gap:8px;align-items:center;font-family:Inter,sans-serif;">
-                  <button id="gpsBtn" type="button" style="padding:6px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.35);background:rgba(56,189,248,0.42);color:#fff;font-weight:600;cursor:pointer;">
-                    🛰️ Cihazın GPS Koordinatını Göstər
-                  </button>
-                  <span id="gpsOut" style="font-size:12px;color:#e2e8f0;">Koordinat alınmayıb</span>
-                </div>
-                <script>
-                document.getElementById("gpsBtn").onclick = function() {
-                  const out = document.getElementById("gpsOut");
-                  if (!navigator.geolocation) {
-                    out.textContent = "GPS dəstəklənmir";
-                    return;
-                  }
-                  out.textContent = "Alınır...";
-                  navigator.geolocation.getCurrentPosition(
-                    pos => {
-                      out.textContent = "Lat: " + pos.coords.latitude.toFixed(5) + " | Lon: " + pos.coords.longitude.toFixed(5);
-                    },
-                    err => {
-                      out.textContent = "GPS icazəsi verilmədi (" + err.message + ")";
-                    },
-                    { enableHighAccuracy: true, timeout: 8000 }
-                  );
-                };
-                </script>
-                """,
-                height=44,
-            )
-            g_c1, g_c2 = st.columns(2)
-            with g_c1:
-                lat_val = st.number_input("Enlik (Latitude)", value=40.40930, format="%.5f", step=0.0005)
-            with g_c2:
-                lon_val = st.number_input("Uzunluq (Longitude)", value=49.86710, format="%.5f", step=0.0005)
 
         option = st.radio(t["input_method"], (t["upload_gallery"], t["use_camera"]), horizontal=True)
         image_file = None
@@ -1334,7 +1378,12 @@ with main_col:
                     else:
                         st.session_state.scan_count += 1
                         default_name = getattr(image_file, "name", "camera_sample.jpg")
-                        clean_loc_name = location_input.strip() if location_input.strip() else default_name
+                        if location_input.strip():
+                            clean_loc_name = location_input.strip()
+                        elif lat_val is not None and lon_val is not None:
+                            clean_loc_name = f"GPS ({lat_val:.4f}, {lon_val:.4f})"
+                        else:
+                            clean_loc_name = default_name
 
                         analysis_record = run_full_sample_analysis(
                             img_pil=img_pil,
@@ -1603,7 +1652,7 @@ with main_col:
             )
             st.plotly_chart(fig_map, use_container_width=True)
         else:
-            st.info("Xəritədə nöqtələri görmək üçün skan zamanı '📍 GPS koordinatlarını əlavə et' xanəsini seçin.")
+            st.info("Xəritədə nöqtələri görmək üçün skan zamanı '📍 GPS koordinatlarını avtomatik yüklə' xanəsini seçin.")
 
         st.markdown("---")
         if st.session_state.scan_history:
@@ -1710,7 +1759,7 @@ with main_col:
 
         st.markdown("---")
         st.markdown("### 📦 Kütləvi (Batch) Nümunə Analizi")
-        batch_loc = st.text_input("Kütləvi skan üçün məkan adı", placeholder="Məsələn: Quba - Dəvəçi çayı", key="batch_loc_input")
+        batch_loc = st.text_input("Kütləvi skan üçün məkan adı (istəyə bağlı)", placeholder="Boş qalsa GPS və ya fayl adı yazılır", key="batch_loc_input")
         batch_files = st.file_uploader(
             "Eyni anda bir neçə su nümunəsi seçin",
             type=["jpg", "png", "jpeg"],
@@ -1721,7 +1770,12 @@ with main_col:
             batch_rows = []
             for bf in batch_files:
                 b_img = Image.open(bf).convert("RGB")
-                b_loc = batch_loc.strip() if batch_loc.strip() else bf.name
+                if batch_loc.strip():
+                    b_loc = batch_loc.strip()
+                elif lat_val is not None and lon_val is not None:
+                    b_loc = f"GPS ({lat_val:.4f}, {lon_val:.4f})"
+                else:
+                    b_loc = bf.name
                 rec = run_full_sample_analysis(b_img, bf.name, b_loc, source_type, lat_val, lon_val)
                 st.session_state.scan_history.insert(0, rec)
                 insert_scan_db(rec)
