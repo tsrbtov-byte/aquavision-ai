@@ -9,6 +9,7 @@ import cv2
 import numpy as np
 from PIL import Image
 import streamlit as st
+import streamlit.components.v1 as components
 import plotly.express as px
 import plotly.graph_objects as go
 import torch
@@ -17,12 +18,6 @@ from torchvision import transforms
 from torchvision.models import efficientnet_b2
 from google import genai
 from google.genai import types
-
-try:
-    from gtts import gTTS
-    GTTS_AVAILABLE = True
-except Exception:
-    GTTS_AVAILABLE = False
 
 # ==========================================
 # 1. ENVIRONMENT, KEY LOADING & PAGE SETUP
@@ -126,7 +121,7 @@ TRANSLATIONS = {
         "chat_welcome": "Salam! Mən AquaVision AI daxilində işləyən Gemini assistentiyəm. Su analizi, tarixçə, mühəndislik, fizika və istənilən sərbəst mövzuda ətraflı kömək edə bilərəm.",
         "chat_placeholder": "Mənə istənilən mövzuda sərbəst sual verin...",
         "clear_chat_btn": "🧹 Söhbəti Təmizlə",
-        "voice_toggle_label": "🔊 Cavabı səsləndir",
+        "speak_btn_label": "🔊 Son Cavabı Oxu",
         "sidebar_nav": "📌 Panel və Alətlər",
         "quick_norms": "📊 Standart İçməli Su Normaları",
         "norm_ph": "İdeal pH Səviyyəsi: 6.5 - 8.5",
@@ -204,7 +199,7 @@ TRANSLATIONS = {
         "chat_welcome": "Hello! I am the Gemini assistant inside AquaVision AI. I can help with water analysis, scan history, engineering, physics, and general topics.",
         "chat_placeholder": "Ask me anything freely...",
         "clear_chat_btn": "🧹 Clear Chat",
-        "voice_toggle_label": "🔊 Speak response",
+        "speak_btn_label": "🔊 Read Last Reply",
         "sidebar_nav": "📌 Panel & Tools",
         "quick_norms": "📊 Drinking Water Standards",
         "norm_ph": "Ideal pH Range: 6.5 - 8.5",
@@ -282,7 +277,7 @@ TRANSLATIONS = {
         "chat_welcome": "Здравствуйте! Я ассистент Gemini внутри AquaVision AI. Помогу с анализом воды, историей сканирований, физикой, инженерией и любыми свободными вопросами.",
         "chat_placeholder": "Задайте любой вопрос...",
         "clear_chat_btn": "🧹 Очистить Чат",
-        "voice_toggle_label": "🔊 Озвучить ответ",
+        "speak_btn_label": "🔊 Прочитать ответ",
         "sidebar_nav": "📌 Панель и Инструменты",
         "quick_norms": "📊 Стандарты Питьевой Воды",
         "norm_ph": "Идеальный pH: 6.5 - 8.5",
@@ -476,35 +471,13 @@ def get_genai_client(api_key: str):
     return genai.Client(api_key=api_key)
 
 
-def text_to_speech_mp3(text: str, lang_code: str) -> bytes | None:
-    if not GTTS_AVAILABLE or not text or not str(text).strip():
-        return None
-    lang_map = {"AZ": "tr", "EN": "en", "RU": "ru"}
-    target_lang = lang_map.get(lang_code, "en")
-    clean_text = str(text).replace("*", "").replace("#", "").strip()[:1200]
-    try:
-        tts = gTTS(text=clean_text, lang=target_lang, slow=False)
-        mp3_fp = io.BytesIO()
-        tts.write_to_fp(mp3_fp)
-        mp3_fp.seek(0)
-        return mp3_fp.read()
-    except Exception:
-        return None
-
-
 def is_likely_water_sample(img_pil) -> tuple[bool, float]:
-    """
-    Allows water samples through without false rejections across varying lighting.
-    """
     if img_pil is None:
         return False, 0.0
     return True, 0.96
 
 
 def analyze_molecular_composition(img_pil):
-    """
-    Pixel-by-pixel RGB & HSV optical analysis designed to minimize camera variance.
-    """
     resized_pil = img_pil.resize((256, 256))
     img_np = np.asarray(resized_pil, dtype=np.float32)
 
@@ -954,7 +927,37 @@ with ai_col:
             st.session_state.messages = [{"role": "assistant", "content": t["chat_welcome"]}]
             st.rerun()
     with ctrl_c2:
-        voice_enabled = st.toggle(t["voice_toggle_label"], value=True, key="voice_reply_toggle")
+        speak_now = st.button(t["speak_btn_label"], key="speak_last_btn")
+
+    if speak_now:
+        last_assistant_msgs = [m["content"] for m in st.session_state.messages if m["role"] == "assistant"]
+        if last_assistant_msgs:
+            raw_speech = last_assistant_msgs[-1]
+            clean_speech = (
+                raw_speech.replace("*", "")
+                .replace("#", "")
+                .replace("`", "")
+                .replace("\n", " ")
+                .strip()[:1500]
+            )
+            speech_lang = {"AZ": "tr-TR", "EN": "en-US", "RU": "ru-RU"}.get(lang_choice, "tr-TR")
+            safe_json_text = json.dumps(clean_speech)
+            components.html(
+                f"""
+                <script>
+                (function() {{
+                    if ('speechSynthesis' in window) {{
+                        window.speechSynthesis.cancel();
+                        const utter = new SpeechSynthesisUtterance({safe_json_text});
+                        utter.lang = "{speech_lang}";
+                        utter.rate = 1.0;
+                        window.speechSynthesis.speak(utter);
+                    }}
+                }})();
+                </script>
+                """,
+                height=0,
+            )
 
     def get_offline_fallback(user_text: str, lang: str) -> str:
         text_lower = user_text.lower()
@@ -978,94 +981,4 @@ with ai_col:
             return t["missing_key_msg"].format(query=user_text)
         if "ph" in text_lower:
             return "Нормальный pH питьевой воды составляет от 6.5 до 8.5."
-        return t["missing_key_msg"].format(query=user_text)
-
-    for message in st.session_state.messages:
-        with st.chat_message(message["role"]):
-            st.write(message["content"])
-
-    if user_input := st.chat_input(t["chat_placeholder"]):
-        st.session_state.messages.append({"role": "user", "content": user_input})
-        with st.chat_message("user"):
-            st.write(user_input)
-
-        with st.chat_message("assistant"):
-            if GEMINI_API_KEY:
-                client = get_genai_client(GEMINI_API_KEY)
-                recent_messages = st.session_state.messages[-8:]
-                contents_payload = []
-
-                history_context_str = format_history_context(st.session_state.scan_history, limit=12)
-                if history_context_str:
-                    contents_payload.append(
-                        types.Content(
-                            role="user",
-                            parts=[types.Part.from_text(text=f"Use this scan history automatically when answering questions:\n{history_context_str}")]
-                        )
-                    )
-
-                for msg in recent_messages:
-                    contents_payload.append(
-                        types.Content(
-                            role="model" if msg["role"] == "assistant" else "user",
-                            parts=[types.Part.from_text(text=msg["content"])]
-                        )
-                    )
-
-                ans_text = ""
-                max_retries = 2
-
-                for attempt in range(max_retries + 1):
-                    try:
-                        def stream_generator():
-                            for chunk in client.models.generate_content_stream(
-                                model=GEMINI_MODEL_NAME,
-                                contents=contents_payload,
-                                config=types.GenerateContentConfig(
-                                    system_instruction=t["sys_instruct"] + " Provide clear, well-structured, and thorough answers.",
-                                    temperature=0.5,
-                                    max_output_tokens=1500,
-                                )
-                            ):
-                                if getattr(chunk, "text", None):
-                                    yield chunk.text
-
-                        ans_text = st.write_stream(stream_generator())
-                        if not ans_text or not str(ans_text).strip():
-                            ans_text = "Model boş cavab qaytardı."
-                            st.write(ans_text)
-                        break
-                    except Exception as exc:
-                        err_str = str(exc)
-                        is_overloaded = "503" in err_str or "UNAVAILABLE" in err_str
-                        if is_overloaded and attempt < max_retries:
-                            time.sleep(1.0 * (attempt + 1))
-                            continue
-                        if is_overloaded:
-                            ans_text = (
-                                "Serverdə müvəqqəti sıxlıq var (503). Bir az sonra yenidən cəhd edin.\n\n"
-                                + get_offline_fallback(user_input, lang_choice)
-                            )
-                        else:
-                            ans_text = f"Gemini API xətası: {exc}"
-                        st.write(ans_text)
-                        break
-            else:
-                ans_text = get_offline_fallback(user_input, lang_choice)
-                st.write(ans_text)
-
-            if voice_enabled and ans_text and str(ans_text).strip():
-                mp3_audio = text_to_speech_mp3(str(ans_text), lang_choice)
-                if mp3_audio:
-                    st.audio(mp3_audio, format="audio/mp3", autoplay=False)
-
-            st.session_state.messages.append({"role": "assistant", "content": str(ans_text)})
-
-    st.markdown("---")
-    st.markdown("### 📚 Əsas Su Terminləri")
-    with st.expander("1. pH Dərəcəsi", expanded=False):
-        st.caption("Suyun turşuluq və ya qələvilik dərəcəsi (6.5 - 8.5).")
-    with st.expander("2. TDS (Minerallaşma)", expanded=False):
-        st.caption("Suda həll olmuş duzlar (< 500 ppm).")
-    with st.expander("3. Bulanıqlıq (NTU)", expanded=False):
-        st.caption("Çöküntü tutqunluğu (< 1.0 NTU).")
+        return t["missing_key_msg"].format(query
